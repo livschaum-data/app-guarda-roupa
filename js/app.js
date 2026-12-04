@@ -957,12 +957,25 @@ function valorEhFotoBase64(valor) {
     return typeof valor === 'string' && /^data:image\//i.test(valor);
 }
 
-function prepararMapaParaArmazenamentoLocal(mapa = {}) {
+function prepararMapaParaArmazenamentoLocal(mapa = {}, opcoes = {}) {
+    const incluirFotosHistorico = opcoes.incluirFotosHistorico !== false;
+
     return Object.fromEntries(Object.entries(mapa || {}).map(([id, item]) => {
         if (!item || typeof item !== 'object' || Array.isArray(item)) return [id, item];
 
         const copia = { ...item };
         if (valorEhFotoBase64(copia.foto)) delete copia.foto;
+
+        if (!incluirFotosHistorico && Array.isArray(copia.historicoEdicoes)) {
+            copia.historicoEdicoes = copia.historicoEdicoes.map(edicao => {
+                if (!edicao || typeof edicao !== 'object') return edicao;
+                const copiaEdicao = { ...edicao };
+                if (valorEhFotoBase64(copiaEdicao.fotoAntes)) copiaEdicao.fotoAntes = '';
+                if (valorEhFotoBase64(copiaEdicao.foto_antes)) copiaEdicao.foto_antes = '';
+                return copiaEdicao;
+            });
+        }
+
         return [id, copia];
     }));
 }
@@ -1064,6 +1077,18 @@ function aplicarPesquisaPecasSalva() {
     filtrarPecas();
 }
 
+function gravarDadosLocaisNoNavegador({ incluirLooks = true, incluirOcasioes = false, incluirFotosHistorico = true } = {}) {
+    const pecasPersonalizadasLocais = prepararMapaParaArmazenamentoLocal(
+        compactarMapaPecasPersonalizadas(app.pecasPersonalizadas)
+    );
+    const looksFavoritosLocais = prepararMapaParaArmazenamentoLocal(app.looksFavoritos, { incluirFotosHistorico });
+
+    localStorage.setItem('app_historico', JSON.stringify(app.historico));
+    if (incluirLooks) localStorage.setItem('app_looks_favs', JSON.stringify(looksFavoritosLocais));
+    localStorage.setItem('app_pecas_personalizadas', JSON.stringify(pecasPersonalizadasLocais));
+    if (incluirOcasioes) localStorage.setItem('app_ocasioes_personalizadas', JSON.stringify(app.ocasioesPersonalizadas));
+}
+
 function salvarDados(opcoes = {}) {
     // localStorage.setItem() = salva um valor
     // JSON.stringify() = transforma objeto em texto
@@ -1072,20 +1097,20 @@ function salvarDados(opcoes = {}) {
     limparAgendamentosExpirados();
     app.mapaUsosLooksAtual = null;
     app.indiceLooksPorPecasAtual = null;
-    const pecasPersonalizadasLocais = prepararMapaParaArmazenamentoLocal(
-        compactarMapaPecasPersonalizadas(app.pecasPersonalizadas)
-    );
-    const looksFavoritosLocais = prepararMapaParaArmazenamentoLocal(app.looksFavoritos);
 
     try {
-        localStorage.setItem('app_historico', JSON.stringify(app.historico));
-        if (incluirLooks) localStorage.setItem('app_looks_favs', JSON.stringify(looksFavoritosLocais));
-        localStorage.setItem('app_pecas_personalizadas', JSON.stringify(pecasPersonalizadasLocais));
+        gravarDadosLocaisNoNavegador({ incluirLooks });
     } catch (erro) {
         if (erro?.name === 'QuotaExceededError' || String(erro?.message || '').toLowerCase().includes('quota')) {
-            throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
+            try {
+                gravarDadosLocaisNoNavegador({ incluirLooks, incluirFotosHistorico: false });
+                console.warn('Espaço local cheio. As fotos antigas do histórico de edições foram mantidas apenas na nuvem.');
+            } catch (erroCompacto) {
+                throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
+            }
+        } else {
+            throw erro;
         }
-        throw erro;
     }
 
     console.log('💾 Dados salvos!');
@@ -2009,21 +2034,19 @@ function obterDataAtualizacaoTabelaPeca(peca) {
 }
 
 function salvarDadosLocal() {
-    const pecasPersonalizadasLocais = prepararMapaParaArmazenamentoLocal(
-        compactarMapaPecasPersonalizadas(app.pecasPersonalizadas)
-    );
-    const looksFavoritosLocais = prepararMapaParaArmazenamentoLocal(app.looksFavoritos);
-
     try {
-        localStorage.setItem('app_historico', JSON.stringify(app.historico));
-        localStorage.setItem('app_looks_favs', JSON.stringify(looksFavoritosLocais));
-        localStorage.setItem('app_pecas_personalizadas', JSON.stringify(pecasPersonalizadasLocais));
-        localStorage.setItem('app_ocasioes_personalizadas', JSON.stringify(app.ocasioesPersonalizadas));
+        gravarDadosLocaisNoNavegador({ incluirOcasioes: true });
     } catch (erro) {
         if (erro?.name === 'QuotaExceededError' || String(erro?.message || '').toLowerCase().includes('quota')) {
-            throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
+            try {
+                gravarDadosLocaisNoNavegador({ incluirOcasioes: true, incluirFotosHistorico: false });
+                console.warn('Espaço local cheio. As fotos antigas do histórico de edições foram mantidas apenas na nuvem.');
+            } catch (erroCompacto) {
+                throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
+            }
+        } else {
+            throw erro;
         }
-        throw erro;
     }
 }
 
@@ -6262,6 +6285,8 @@ function mostrarDetalhesLook(lookId, editando = false) {
         .map(id => criarCardPecaHistorico(id, { semSeletor: true, compacto: true }))
         .join('') || '<p class="texto-ajuda">Nenhuma peça cadastrada.</p>';
 
+    renderHistoricoEdicoesLook(look);
+
     document.getElementById('sugestoes-look-modal').innerHTML = ordenarSugestoesLookPorGrupo(look.pecas_sugeridas || [])
         .filter(item => app.pecas[item.id])
         .map(item => criarCardPecaLookSugerida(item))
@@ -7016,6 +7041,7 @@ async function salvarEdicaoLook() {
     const pecas = obterPecasSelecionadasEdicaoLook();
     const ocasioes = parseOcasioesEdicaoLook(obterOcasioesSelecionadasEdicaoLook());
     const calculados = calcularDadosLookPorPecas(pecas, indicador);
+    const historicoEdicoes = registrarHistoricoEdicaoLook(lookOriginal, lookId, pecas, 'edicao');
 
     basicos.ID = lookId;
     basicos.ID1 = pecas[0] || '';
@@ -7049,6 +7075,7 @@ async function salvarEdicaoLook() {
         locais_pecas: calculados.locais_pecas,
         utilizacoes_pecas: calculados.utilizacoes_pecas,
         pecas_sugeridas: obterSugestoesSelecionadasEdicaoLook(),
+        historicoEdicoes: historicoEdicoes.length ? historicoEdicoes : undefined,
         basicos,
         editadoLocalmente: true,
         editadoEm: new Date().toISOString(),
@@ -9557,6 +9584,96 @@ function gerarProximoIdLook(indicador) {
     return gerarProximoIdLookDisponivel(indicador);
 }
 
+const LIMITE_HISTORICO_EDICOES_LOOK = 10;
+
+function obterListaHistoricoEdicoesLook(look) {
+    const lista = look?.historicoEdicoes ?? look?.historico_edicoes ?? look?.versoes;
+    return Array.isArray(lista)
+        ? lista.filter(item => item && typeof item === 'object')
+        : [];
+}
+
+function normalizarPecasLookParaHistorico(pecas) {
+    return [...new Set((pecas || [])
+        .map(id => String(id || '').trim())
+        .filter(Boolean))];
+}
+
+function mesmoConjuntoPecasLook(pecasA, pecasB) {
+    const conjuntoA = new Set(pecasA || []);
+    const conjuntoB = new Set(pecasB || []);
+    return conjuntoA.size === conjuntoB.size
+        && [...conjuntoA].every(id => conjuntoB.has(id));
+}
+
+function criarRegistroEdicaoLook(lookAnterior, lookId, pecasNovas, origem = '') {
+    if (!lookAnterior) return null;
+
+    const pecasAntes = normalizarPecasLookParaHistorico(lookAnterior.pecas);
+    const pecasDepois = normalizarPecasLookParaHistorico(pecasNovas);
+    if (mesmoConjuntoPecasLook(pecasAntes, pecasDepois)) return null;
+
+    return {
+        id: `edicao-${Date.now()}`,
+        editadoEm: new Date().toISOString(),
+        origem,
+        pecasAntes,
+        pecasDepois,
+        fotoAntes: lookAnterior.foto || getCaminhoFotoLook(lookId),
+    };
+}
+
+function registrarHistoricoEdicaoLook(lookAnterior, lookId, pecasNovas, origem = '') {
+    const edicoesExistentes = obterListaHistoricoEdicoesLook(lookAnterior);
+    const novaEdicao = criarRegistroEdicaoLook(lookAnterior, lookId, pecasNovas, origem);
+    if (!novaEdicao) return edicoesExistentes;
+
+    return [novaEdicao, ...edicoesExistentes].slice(0, LIMITE_HISTORICO_EDICOES_LOOK);
+}
+
+function renderHistoricoEdicoesLook(look) {
+    const secao = document.getElementById('secao-historico-edicoes-look');
+    const container = document.getElementById('historico-edicoes-look');
+    if (!secao || !container) return;
+
+    const edicoes = obterListaHistoricoEdicoesLook(look);
+    secao.style.display = edicoes.length ? '' : 'none';
+
+    if (!edicoes.length) {
+        container.innerHTML = '';
+        return;
+    }
+
+    container.innerHTML = edicoes.map(edicao => {
+        const pecasAntes = normalizarPecasLookParaHistorico(edicao.pecasAntes || edicao.pecas_antes);
+        const fotoAntes = edicao.fotoAntes || edicao.foto_antes || '';
+        const dataEdicao = formatarDataHoraFicha(edicao.editadoEm || edicao.editado_em);
+        const pecasHtml = pecasAntes.length
+            ? pecasAntes.map(id => {
+                const peca = app.pecas?.[id] || {};
+                const descricao = [peca.tipo, peca.subtipo].filter(Boolean).join(' · ');
+                return `<span class="look-edicao-peca" title="${escapeHtml(descricao || id)}">${escapeHtml(id)}</span>`;
+            }).join('')
+            : '<span class="texto-ajuda">Nenhuma peça registrada.</span>';
+
+        return `
+            <article class="look-edicao-card">
+                <div class="look-edicao-foto-wrap">
+                    ${fotoAntes
+                        ? `<img src="${escapeHtml(fotoAntes)}" alt="Foto anterior do look ${escapeHtml(look.id || '')}" class="look-edicao-foto" loading="lazy" onerror="this.style.display='none'">`
+                        : '<span class="look-edicao-sem-foto">Sem foto</span>'}
+                    <small>Foto anterior</small>
+                </div>
+                <div class="look-edicao-info">
+                    <strong>Editado em ${escapeHtml(dataEdicao || 'data não registrada')}</strong>
+                    <small>${pecasAntes.length} peça${pecasAntes.length === 1 ? '' : 's'} antes da edição</small>
+                    <div class="look-edicao-pecas">${pecasHtml}</div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
 async function salvarLookHistorico() {
     try {
         await salvarLookHistoricoInterno();
@@ -9616,6 +9733,10 @@ async function salvarLookHistoricoInterno() {
         .filter(Boolean);
     const basicosOriginais = lookExistente?.basicos || {};
     const calculados = calcularDadosLookPorPecas(pecas, indicador);
+    const historicoEdicoes = modo === 'substituir'
+        ? registrarHistoricoEdicaoLook(lookExistente, id, pecas, 'historico')
+        : obterListaHistoricoEdicoesLook(lookExistente);
+    const editadoEm = modo === 'substituir' ? new Date().toISOString() : lookExistente?.editadoEm;
 
     app.looksFavoritos[id] = {
         ...(lookExistente || {}),
@@ -9639,6 +9760,9 @@ async function salvarLookHistoricoInterno() {
         utilizacao: calculados.utilizacao_calc,
         utilizacoes_pecas: calculados.utilizacoes_pecas,
         foto: foto || lookExistente?.foto || `fotos/${indicador}/${id}.webp`,
+        historicoEdicoes: historicoEdicoes.length ? historicoEdicoes : undefined,
+        editadoEm,
+        editadoLocalmente: modo === 'substituir' ? true : lookExistente?.editadoLocalmente,
         substituiLookBase: modo === 'substituir' || undefined,
         substituidoEm: dataAlteracao || undefined,
         basicos: {

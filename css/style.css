@@ -2742,6 +2742,79 @@ body {
     padding: 18px;
 }
 
+.look-historico-edicoes {
+    display: grid;
+    gap: 10px;
+}
+
+.look-edicao-card {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 10px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 10px;
+    background: var(--cor-fundo);
+}
+
+.look-edicao-foto-wrap {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+}
+
+.look-edicao-foto,
+.look-edicao-sem-foto {
+    width: 84px;
+    height: 84px;
+    border-radius: 8px;
+    background: #f3f4f6;
+    object-fit: contain;
+}
+
+.look-edicao-sem-foto {
+    display: grid;
+    place-items: center;
+    color: var(--cor-texto-cinza);
+    font-size: 11px;
+}
+
+.look-edicao-foto-wrap small,
+.look-edicao-info small {
+    color: var(--cor-texto-cinza);
+    font-size: 11px;
+}
+
+.look-edicao-info {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.look-edicao-info strong {
+    color: var(--cor-texto);
+    font-size: 13px;
+}
+
+.look-edicao-pecas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.look-edicao-peca {
+    display: inline-flex;
+    padding: 2px 6px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 999px;
+    background: var(--cor-fundo-card);
+    color: var(--cor-texto);
+    font-size: 11px;
+    font-weight: 700;
+}
+
 .modal-looks-peca {
     max-width: 1040px;
 }
