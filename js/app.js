@@ -178,6 +178,7 @@ const app = {
     pecasSelecionadasLookHistorico: {},
     diaCriacaoLookHistorico: null,
     fotoNovoLookHistorico: null,
+    historicoLegadoLooks: {},
     pecaEmDetalhes: null,
     mesCalendarioHistorico: null,
     mesCalendarioRegistro: null,
@@ -261,6 +262,8 @@ async function inicializar() {
     // 2. Carregar dados salvos no celular
     carregarDados();
     carregarEstadoFiltros();
+    await carregarHistoricoLegadoLooks();
+    const aplicouHistoricoLegado = aplicarHistoricoLegadoLooks();
 
     // 3. Montar a interface
     preencherFiltrosHome();
@@ -274,6 +277,8 @@ async function inicializar() {
     configurarEventosHistorico();
     inicializarPaginaOcasioes();
     await inicializarSupabase();
+    const aplicouHistoricoLegadoAposSync = aplicarHistoricoLegadoLooks();
+    if (aplicouHistoricoLegado || aplicouHistoricoLegadoAposSync) salvarDados();
     atualizarDataHoje();
 
     console.log('✅ App inicializada!');
@@ -945,6 +950,48 @@ function carregarDados() {
     console.log(`✅ Carregados ${Object.keys(app.looksFavoritos).length} looks favoritos`);
 }
 
+const URL_HISTORICO_LOOKS_LEGADO = 'historico_looks_legado.json?v=20261204-legado-1';
+
+async function carregarHistoricoLegadoLooks() {
+    try {
+        const response = await fetch(URL_HISTORICO_LOOKS_LEGADO, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const dados = await response.json();
+        app.historicoLegadoLooks = dados && typeof dados === 'object' ? dados : {};
+    } catch (erro) {
+        app.historicoLegadoLooks = {};
+        console.warn('Não foi possível carregar o histórico legado de looks.', erro);
+    }
+}
+
+function aplicarHistoricoLegadoLooks() {
+    const mapa = app.historicoLegadoLooks?.looks;
+    if (!mapa || typeof mapa !== 'object') return false;
+
+    let alterou = false;
+
+    Object.entries(mapa).forEach(([lookId, entradas]) => {
+        if (!Array.isArray(entradas) || !entradas.length) return;
+
+        [app.looks?.[lookId], app.looksFavoritos?.[lookId]]
+            .filter(Boolean)
+            .forEach(look => {
+                const atuais = obterListaHistoricoEdicoesLook(look);
+                const chaves = new Set(atuais.map(chaveEdicaoLook));
+                const novas = entradas.filter(entrada => !chaves.has(chaveEdicaoLook(entrada)));
+                if (!novas.length) return;
+
+                look.historicoEdicoes = mesclarHistoricoEdicoesLooks(
+                    { historicoEdicoes: atuais },
+                    { historicoEdicoes: novas }
+                );
+                alterou = true;
+            });
+    });
+
+    return alterou;
+}
+
 /* ==================== SALVAR DADOS NO CELULAR ====================
    Persiste dados em localStorage (sobrevive ao fechar a app) */
 
@@ -1181,6 +1228,10 @@ async function inicializarSupabase() {
         atualizarUISupabase(app.usuarioSupabase);
         if (app.usuarioSupabase && !app.recuperandoSenhaSupabase) {
             const baixou = await baixarDadosSupabase({ silencioso: true });
+            if (baixou && aplicarHistoricoLegadoLooks()) {
+                atualizarTelasAposSync();
+                salvarDados();
+            }
             if (baixou && app.supabaseSuportaPecas && app.supabaseSuportaOcasioes) {
                 atualizarStatusSupabase('Conta conectada e dados atualizados.', 'sucesso');
             } else if (baixou) {
@@ -1204,6 +1255,10 @@ async function inicializarSupabase() {
         atualizarStatusSupabase('Link de recuperação validado. Digite sua nova senha.', 'sucesso');
     } else if (app.usuarioSupabase) {
         const baixou = await baixarDadosSupabase({ silencioso: true });
+        if (baixou && aplicarHistoricoLegadoLooks()) {
+            atualizarTelasAposSync();
+            salvarDados();
+        }
         if (baixou && app.supabaseSuportaPecas && app.supabaseSuportaOcasioes) {
             atualizarStatusSupabase('Conectado. Dados do app atualizados pela nuvem.', 'sucesso');
         } else if (baixou) {
@@ -2087,6 +2142,51 @@ function mesclarMapaPorMaisRecente(local = {}, nuvem = {}, obterTimestamp) {
     return resultado;
 }
 
+function chaveEdicaoLook(edicao) {
+    if (!edicao || typeof edicao !== 'object') return '';
+    if (edicao.id) return String(edicao.id);
+    const pecas = [...(edicao.pecasAntes || edicao.pecas_antes || [])].sort().join(',');
+    return `${edicao.editadoEm || edicao.editado_em || ''}|${pecas}|${edicao.fotoAntes || edicao.foto_antes || ''}`;
+}
+
+function mesclarHistoricoEdicoesLooks(localLook, nuvemLook) {
+    const porChave = new Map();
+
+    [...obterListaHistoricoEdicoesLook(nuvemLook), ...obterListaHistoricoEdicoesLook(localLook)]
+        .forEach(edicao => {
+            const chave = chaveEdicaoLook(edicao);
+            if (!chave || porChave.has(chave)) return;
+            porChave.set(chave, edicao);
+        });
+
+    return [...porChave.values()]
+        .sort((a, b) => timestampValor(b.editadoEm || b.editado_em) - timestampValor(a.editadoEm || a.editado_em))
+        .slice(0, LIMITE_HISTORICO_EDICOES_LOOK);
+}
+
+function mesclarLooksPorMaisRecente(local = {}, nuvem = {}) {
+    const resultado = { ...(local || {}) };
+
+    Object.entries(nuvem || {}).forEach(([id, itemNuvem]) => {
+        const itemLocal = resultado[id];
+        if (!itemLocal) {
+            resultado[id] = itemNuvem;
+            return;
+        }
+
+        const vencedor = timestampLookSync(itemNuvem) > timestampLookSync(itemLocal)
+            ? itemNuvem
+            : itemLocal;
+        const edicoes = mesclarHistoricoEdicoesLooks(itemLocal, itemNuvem);
+
+        resultado[id] = edicoes.length
+            ? { ...vencedor, historicoEdicoes: edicoes }
+            : vencedor;
+    });
+
+    return resultado;
+}
+
 function chaveConjuntoRegistrosHistorico(registros) {
     return (registros || []).map(chaveRegistroHistorico).sort().join('||');
 }
@@ -2129,7 +2229,7 @@ function mesclarDadosNuvem(data) {
 
     mesclarHistoricoPorMaisRecente(historicoNuvem);
 
-    app.looksFavoritos = mesclarMapaPorMaisRecente(app.looksFavoritos, data.looks_favoritos || {}, timestampLookSync);
+    app.looksFavoritos = mesclarLooksPorMaisRecente(app.looksFavoritos, data.looks_favoritos || {});
     app.pecasPersonalizadas = mesclarMapaPorMaisRecente(app.pecasPersonalizadas, data.pecas_personalizadas || {}, timestampPecaSync);
     app.ocasioesPersonalizadas = mesclarMapaPorMaisRecente(app.ocasioesPersonalizadas, data.ocasioes_personalizadas || {}, timestampOcasiaoSync);
     aplicarPecasPersonalizadas();
