@@ -262,8 +262,10 @@ async function inicializar() {
     // 2. Carregar dados salvos no celular
     carregarDados();
     carregarEstadoFiltros();
-    await carregarHistoricoLegadoLooks();
-    const aplicouHistoricoLegado = aplicarHistoricoLegadoLooks();
+    if (!historicoLegadoJaImportado()) {
+        await carregarHistoricoLegadoLooks();
+        aplicarHistoricoLegadoLooks();
+    }
 
     // 3. Montar a interface
     preencherFiltrosHome();
@@ -277,8 +279,6 @@ async function inicializar() {
     configurarEventosHistorico();
     inicializarPaginaOcasioes();
     await inicializarSupabase();
-    const aplicouHistoricoLegadoAposSync = aplicarHistoricoLegadoLooks();
-    if (aplicouHistoricoLegado || aplicouHistoricoLegadoAposSync) salvarDados();
     atualizarDataHoje();
 
     console.log('✅ App inicializada!');
@@ -950,7 +950,25 @@ function carregarDados() {
     console.log(`✅ Carregados ${Object.keys(app.looksFavoritos).length} looks favoritos`);
 }
 
-const URL_HISTORICO_LOOKS_LEGADO = 'historico_looks_legado.json?v=20261204-legado-1';
+const VERSAO_HISTORICO_LOOKS_LEGADO = '20261204-legado-1';
+const URL_HISTORICO_LOOKS_LEGADO = `historico_looks_legado.json?v=${VERSAO_HISTORICO_LOOKS_LEGADO}`;
+const CHAVE_HISTORICO_LOOKS_LEGADO_IMPORTADO = 'historicoLooksLegadoImportado';
+
+function historicoLegadoJaImportado() {
+    try {
+        return localStorage.getItem(CHAVE_HISTORICO_LOOKS_LEGADO_IMPORTADO) === VERSAO_HISTORICO_LOOKS_LEGADO;
+    } catch (erro) {
+        return false;
+    }
+}
+
+function marcarHistoricoLegadoImportado() {
+    try {
+        localStorage.setItem(CHAVE_HISTORICO_LOOKS_LEGADO_IMPORTADO, VERSAO_HISTORICO_LOOKS_LEGADO);
+    } catch (erro) {
+        console.warn('Não foi possível marcar o histórico legado como importado.', erro);
+    }
+}
 
 async function carregarHistoricoLegadoLooks() {
     try {
@@ -958,9 +976,11 @@ async function carregarHistoricoLegadoLooks() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const dados = await response.json();
         app.historicoLegadoLooks = dados && typeof dados === 'object' ? dados : {};
+        return true;
     } catch (erro) {
         app.historicoLegadoLooks = {};
         console.warn('Não foi possível carregar o histórico legado de looks.', erro);
+        return false;
     }
 }
 
@@ -968,12 +988,15 @@ function aplicarHistoricoLegadoLooks() {
     const mapa = app.historicoLegadoLooks?.looks;
     if (!mapa || typeof mapa !== 'object') return false;
 
-    let alterou = false;
+    let alterouFavoritos = false;
 
     Object.entries(mapa).forEach(([lookId, entradas]) => {
         if (!Array.isArray(entradas) || !entradas.length) return;
 
-        [app.looks?.[lookId], app.looksFavoritos?.[lookId]]
+        const lookBase = app.looks?.[lookId];
+        const lookFavorito = app.looksFavoritos?.[lookId];
+
+        [lookBase, lookFavorito]
             .filter(Boolean)
             .forEach(look => {
                 const atuais = obterListaHistoricoEdicoesLook(look);
@@ -985,11 +1008,64 @@ function aplicarHistoricoLegadoLooks() {
                     { historicoEdicoes: atuais },
                     { historicoEdicoes: novas }
                 );
-                alterou = true;
+
+                if (lookFavorito && look === lookFavorito) alterouFavoritos = true;
             });
     });
 
+    return alterouFavoritos;
+}
+
+function criarFavoritosParaHistoricoLegado() {
+    const mapa = app.historicoLegadoLooks?.looks;
+    if (!mapa || typeof mapa !== 'object') return false;
+
+    let alterou = false;
+
+    Object.entries(mapa).forEach(([lookId, entradas]) => {
+        if (!Array.isArray(entradas) || !entradas.length) return;
+        if (app.looksFavoritos[lookId]) return;
+
+        const lookBase = app.looks?.[lookId];
+        if (!lookBase) return;
+
+        const edicoes = obterListaHistoricoEdicoesLook(lookBase);
+        app.looksFavoritos[lookId] = {
+            ...lookBase,
+            id: lookId,
+            nome: lookBase.nome || lookId,
+            pecas: [...(lookBase.pecas || [])],
+            pecas_sugeridas: [...(lookBase.pecas_sugeridas || [])],
+            ocasioes: [...(lookBase.ocasioes || [])],
+            basicos: {
+                ...(lookBase.basicos || {}),
+                ID: lookId,
+            },
+            historicoEdicoes: edicoes.length ? edicoes : [...entradas],
+            substituiLookBase: true,
+            editadoLocalmente: true,
+        };
+        alterou = true;
+    });
+
     return alterou;
+}
+
+function finalizarMigracaoHistoricoLegado() {
+    if (historicoLegadoJaImportado()) return false;
+    if (!Object.keys(app.historicoLegadoLooks?.looks || {}).length) return false;
+
+    const aplicouNasFavoritas = aplicarHistoricoLegadoLooks();
+    const criouFavoritas = criarFavoritosParaHistoricoLegado();
+
+    try {
+        salvarDados();
+        marcarHistoricoLegadoImportado();
+        return aplicouNasFavoritas || criouFavoritas;
+    } catch (erro) {
+        console.warn('Não foi possível finalizar a importação do histórico legado.', erro);
+        return false;
+    }
 }
 
 /* ==================== SALVAR DADOS NO CELULAR ====================
@@ -1228,9 +1304,9 @@ async function inicializarSupabase() {
         atualizarUISupabase(app.usuarioSupabase);
         if (app.usuarioSupabase && !app.recuperandoSenhaSupabase) {
             const baixou = await baixarDadosSupabase({ silencioso: true });
-            if (baixou && aplicarHistoricoLegadoLooks()) {
-                atualizarTelasAposSync();
-                salvarDados();
+            if (baixou && !historicoLegadoJaImportado()) {
+                const importou = finalizarMigracaoHistoricoLegado();
+                if (importou) atualizarTelasAposSync();
             }
             if (baixou && app.supabaseSuportaPecas && app.supabaseSuportaOcasioes) {
                 atualizarStatusSupabase('Conta conectada e dados atualizados.', 'sucesso');
@@ -1255,9 +1331,9 @@ async function inicializarSupabase() {
         atualizarStatusSupabase('Link de recuperação validado. Digite sua nova senha.', 'sucesso');
     } else if (app.usuarioSupabase) {
         const baixou = await baixarDadosSupabase({ silencioso: true });
-        if (baixou && aplicarHistoricoLegadoLooks()) {
-            atualizarTelasAposSync();
-            salvarDados();
+        if (baixou && !historicoLegadoJaImportado()) {
+            const importou = finalizarMigracaoHistoricoLegado();
+            if (importou) atualizarTelasAposSync();
         }
         if (baixou && app.supabaseSuportaPecas && app.supabaseSuportaOcasioes) {
             atualizarStatusSupabase('Conectado. Dados do app atualizados pela nuvem.', 'sucesso');
