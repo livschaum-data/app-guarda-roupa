@@ -9807,6 +9807,18 @@ function registrarHistoricoEdicaoLook(lookAnterior, lookId, pecasNovas, origem =
     return [novaEdicao, ...edicoesExistentes].slice(0, LIMITE_HISTORICO_EDICOES_LOOK);
 }
 
+function criarPecasHistoricoEdicaoLookHtml(pecas) {
+    const ids = normalizarPecasLookParaHistorico(pecas);
+
+    return ids.length
+        ? ids.map(id => {
+            const peca = app.pecas?.[id] || {};
+            const descricao = [peca.tipo, peca.subtipo].filter(Boolean).join(' · ');
+            return `<span class="look-edicao-peca" title="${escapeHtml(descricao || id)}">${escapeHtml(id)}</span>`;
+        }).join('')
+        : '<span class="texto-ajuda">Nenhuma peça registrada.</span>';
+}
+
 function renderHistoricoEdicoesLook(look) {
     const secao = document.getElementById('secao-historico-edicoes-look');
     const container = document.getElementById('historico-edicoes-look');
@@ -9820,17 +9832,28 @@ function renderHistoricoEdicoesLook(look) {
         return;
     }
 
-    container.innerHTML = edicoes.map(edicao => {
+    const pecasAtuais = normalizarPecasLookParaHistorico(look.pecas);
+    const fotoAtual = getCaminhoFotoLook(look.id);
+    const dataAtual = look.editadoEm ? formatarDataHoraFicha(look.editadoEm) : '';
+    const cardVersaoAtual = `
+        <article class="look-edicao-card look-edicao-card-atual">
+            <div class="look-edicao-foto-wrap">
+                <img src="${escapeHtml(fotoAtual)}" alt="Foto atual do look ${escapeHtml(look.id || '')}" class="look-edicao-foto" loading="lazy" onerror="this.style.display='none'">
+                <small>Foto atual</small>
+            </div>
+            <div class="look-edicao-info">
+                <strong>Versão atual</strong>
+                <small>${dataAtual ? `Atualizado em ${escapeHtml(dataAtual)}` : 'Versão em uso'}</small>
+                <small>${pecasAtuais.length} peça${pecasAtuais.length === 1 ? '' : 's'} na versão atual</small>
+                <div class="look-edicao-pecas">${criarPecasHistoricoEdicaoLookHtml(pecasAtuais)}</div>
+            </div>
+        </article>
+    `;
+
+    const cardsAnteriores = edicoes.map(edicao => {
         const pecasAntes = normalizarPecasLookParaHistorico(edicao.pecasAntes || edicao.pecas_antes);
         const fotoAntes = edicao.fotoAntes || edicao.foto_antes || '';
         const dataEdicao = formatarDataHoraFicha(edicao.editadoEm || edicao.editado_em);
-        const pecasHtml = pecasAntes.length
-            ? pecasAntes.map(id => {
-                const peca = app.pecas?.[id] || {};
-                const descricao = [peca.tipo, peca.subtipo].filter(Boolean).join(' · ');
-                return `<span class="look-edicao-peca" title="${escapeHtml(descricao || id)}">${escapeHtml(id)}</span>`;
-            }).join('')
-            : '<span class="texto-ajuda">Nenhuma peça registrada.</span>';
 
         return `
             <article class="look-edicao-card">
@@ -9841,13 +9864,16 @@ function renderHistoricoEdicoesLook(look) {
                     <small>Foto anterior</small>
                 </div>
                 <div class="look-edicao-info">
-                    <strong>Editado em ${escapeHtml(dataEdicao || 'data não registrada')}</strong>
+                    <strong>Versão anterior</strong>
+                    <small>Editado em ${escapeHtml(dataEdicao || 'data não registrada')}</small>
                     <small>${pecasAntes.length} peça${pecasAntes.length === 1 ? '' : 's'} antes da edição</small>
-                    <div class="look-edicao-pecas">${pecasHtml}</div>
+                    <div class="look-edicao-pecas">${criarPecasHistoricoEdicaoLookHtml(pecasAntes)}</div>
                 </div>
             </article>
         `;
     }).join('');
+
+    container.innerHTML = cardVersaoAtual + cardsAnteriores;
 }
 
 async function salvarLookHistorico() {

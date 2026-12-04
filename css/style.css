@@ -2758,6 +2758,15 @@ body {
     background: var(--cor-fundo);
 }
 
+.look-edicao-card-atual {
+    border-color: color-mix(in srgb, var(--cor-primaria) 42%, var(--cor-borda));
+    background: color-mix(in srgb, var(--cor-primaria) 6%, var(--cor-fundo-card));
+}
+
+.look-edicao-card-atual .look-edicao-info strong {
+    color: var(--cor-primaria);
+}
+
 .look-edicao-foto-wrap {
     display: grid;
     gap: 4px;
