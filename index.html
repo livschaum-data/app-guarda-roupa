@@ -27,7 +27,7 @@
     </script>
     <link rel="preload" href="dados_guarda_roupa.json" as="fetch" crossorigin="anonymous">
     <link rel="preload" href="fotos/home-illustration.jpg" as="image">
-        <link rel="stylesheet" href="css/style.css?v=20261204-historico-atual">
+        <link rel="stylesheet" href="css/style.css?v=20261205-fotos-reais">
 </head>
 <body>
     <div id="app">
@@ -169,6 +169,7 @@
                 <div class="acoes-header-pecas">
                     <input type="text" id="filtro-pesquisa" placeholder="Buscar..."
                            onkeyup="filtrarPecas()">
+                    <button class="btn-secundario" type="button" onclick="abrirGaleriaFotosReais('pecas')">Fotos reais</button>
                     <button class="btn-principal" type="button" onclick="abrirNovaPeca()">+ Nova peça</button>
                 </div>
             </div>
@@ -287,6 +288,9 @@
         <div id="looks" class="pagina" style="display:none;">
             <div class="header">
                 <h1>Meus Looks</h1>
+                <div class="acoes-header-pecas">
+                    <button class="btn-secundario" type="button" onclick="abrirGaleriaFotosReais('looks')">Fotos reais</button>
+                </div>
             </div>
 
             <!-- Filtros dos looks -->
@@ -846,6 +850,72 @@
             </div>
         </div>
 
+        <div id="modal-fotos-reais" class="modal" style="display:none;">
+            <div class="modal-content modal-fotos-reais">
+                <button class="btn-fechar" type="button" onclick="fecharGaleriaFotosReais()" aria-label="Fechar">x</button>
+                <div class="fotos-reais-topo">
+                    <div>
+                        <h2>Fotos reais</h2>
+                        <p id="fotos-reais-resumo" class="texto-ajuda"></p>
+                    </div>
+                    <button class="btn-principal" type="button" onclick="abrirNovaFotoReal()">+ Adicionar foto</button>
+                </div>
+                <input type="search" id="fotos-reais-busca" class="fotos-reais-busca" placeholder="Buscar por data, peça ou look..." oninput="renderGaleriaFotosReais()" autocomplete="off">
+                <div id="fotos-reais-grid" class="fotos-reais-grid"></div>
+            </div>
+        </div>
+
+        <div id="modal-nova-foto-real" class="modal" style="display:none;">
+            <div class="modal-content modal-nova-foto-real">
+                <button class="btn-fechar" type="button" onclick="fecharNovaFotoReal()" aria-label="Fechar">x</button>
+                <h2>Adicionar foto real</h2>
+                <div class="form-foto-real">
+                    <label>
+                        Foto
+                        <input type="file" id="foto-real-arquivo" accept="image/*" capture="environment" onchange="carregarFotoRealSelecionada(this)">
+                    </label>
+                    <label>
+                        Data da foto
+                        <input type="date" id="foto-real-data">
+                    </label>
+                </div>
+                <div id="foto-real-preview-wrap" class="foto-real-preview-wrap" style="display:none;">
+                    <img id="foto-real-preview" alt="Prévia da foto real">
+                </div>
+                <div class="foto-real-secao">
+                    <h3>Peças na foto</h3>
+                    <input type="search" id="foto-real-busca-peca" class="fotos-reais-busca" placeholder="Buscar peça por ID, tipo ou cor..." oninput="renderSeletorPecasFotoReal()" autocomplete="off">
+                    <div id="foto-real-pecas" class="foto-real-pecas-grid"></div>
+                </div>
+                <div class="foto-real-secao">
+                    <label class="foto-real-look-label">
+                        Look inferido
+                        <select id="foto-real-look"></select>
+                    </label>
+                    <p id="foto-real-inferencia" class="texto-ajuda"></p>
+                </div>
+                <div class="acoes-foto-real">
+                    <button class="btn-secundario" type="button" onclick="fecharNovaFotoReal()">Cancelar</button>
+                    <button class="btn-principal" type="button" onclick="salvarFotoReal()">Salvar foto</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-foto-real-detalhe" class="modal" style="display:none;">
+            <div class="modal-content modal-foto-real-detalhe">
+                <button class="btn-fechar" type="button" onclick="fecharDetalheFotoReal()" aria-label="Fechar">x</button>
+                <img id="foto-real-detalhe-img" class="foto-real-detalhe-img" alt="Foto real">
+                <h2 id="foto-real-detalhe-data"></h2>
+                <p id="foto-real-detalhe-resumo" class="texto-ajuda"></p>
+                <div id="foto-real-detalhe-pecas" class="look-edicao-pecas"></div>
+                <div class="acoes-foto-real">
+                    <button class="btn-secundario" type="button" onclick="fecharDetalheFotoReal()">Fechar</button>
+                    <button id="foto-real-detalhe-look" class="btn-secundario" type="button">Ver look</button>
+                    <button id="foto-real-detalhe-excluir" class="btn-secundario" type="button">Excluir</button>
+                </div>
+            </div>
+        </div>
+
         <div id="modal-montar-foto" class="modal" style="display:none;">
             <div class="modal-content modal-montador">
                 <button class="btn-fechar" type="button" onclick="fecharMontadorFotoLook()">x</button>
@@ -898,7 +968,7 @@
          A ordem importa! CSS deve carregar antes, depois o app.js -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js?v=20260624-config-supabase"></script>
-    <script src="js/app.js?v=20261205-data-criacao-legado"></script>
+    <script src="js/app.js?v=20261205-fotos-reais"></script>
 </body>
 </html>
 

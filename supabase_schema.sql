@@ -4,6 +4,7 @@ create table if not exists public.wardrobe_sync (
     looks_favoritos jsonb not null default '{}'::jsonb,
     pecas_personalizadas jsonb not null default '{}'::jsonb,
     ocasioes_personalizadas jsonb not null default '{}'::jsonb,
+    fotos_reais jsonb not null default '[]'::jsonb,
     updated_at timestamptz not null default now()
 );
 
@@ -12,6 +13,9 @@ add column if not exists pecas_personalizadas jsonb not null default '{}'::jsonb
 
 alter table public.wardrobe_sync
 add column if not exists ocasioes_personalizadas jsonb not null default '{}'::jsonb;
+
+alter table public.wardrobe_sync
+add column if not exists fotos_reais jsonb not null default '[]'::jsonb;
 
 alter table public.wardrobe_sync enable row level security;
 

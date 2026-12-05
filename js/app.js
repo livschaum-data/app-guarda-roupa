@@ -26,6 +26,7 @@ const CAMPOS_FILTROS_GERAIS_HOJE = CAMPOS_FILTROS_PECAS.filter(campo => !['tipo'
 const CAMPOS_FILTROS_LOOKS_MULTIPLOS = CAMPOS_FILTROS_LOOKS.filter(campo => campo !== 'pecas');
 const TEMA_VISUAL_STORAGE_KEY = 'temaVisualGuardaRoupa';
 const ESTADO_FILTROS_STORAGE_KEY = 'estadoFiltrosGuardaRoupa';
+const FOTOS_REAIS_STORAGE_KEY = 'app_fotos_reais';
 const TEMAS_VISUAIS = ['sistema', 'claro', 'escuro'];
 const TIPO_REGISTRO_AGENDAMENTO = 'agendamento';
 const MODAL_Z_INDEX_BASE = 200;
@@ -179,6 +180,13 @@ const app = {
     diaCriacaoLookHistorico: null,
     fotoNovoLookHistorico: null,
     historicoLegadoLooks: {},
+    fotosReais: [],
+    fotosReaisLegado: [],
+    pecasSelecionadasFotoReal: [],
+    fotoRealTemporaria: null,
+    fotoRealTelaOrigem: '',
+    fotoRealDetalheId: null,
+    supabaseSuportaFotosReais: true,
     pecaEmDetalhes: null,
     mesCalendarioHistorico: null,
     mesCalendarioRegistro: null,
@@ -265,6 +273,10 @@ async function inicializar() {
     if (!historicoLegadoJaImportado()) {
         await carregarHistoricoLegadoLooks();
         aplicarHistoricoLegadoLooks();
+    }
+    if (!fotosReaisLegadoSincronizadas() || !app.fotosReais.some(foto => foto.origem === 'legado')) {
+        await carregarFotosReaisLegado();
+        mesclarFotosReaisLegadoNoApp();
     }
 
     // 3. Montar a interface
@@ -919,6 +931,16 @@ function carregarDados() {
     }
 
     try {
+        const fotosReaisSalvas = localStorage.getItem(FOTOS_REAIS_STORAGE_KEY);
+        app.fotosReais = fotosReaisSalvas ? JSON.parse(fotosReaisSalvas) : [];
+        if (!Array.isArray(app.fotosReais)) app.fotosReais = [];
+        app.fotosReais = app.fotosReais.filter(foto => foto && typeof foto === 'object' && foto.id);
+    } catch (erro) {
+        console.warn('Fotos reais salvas inválidas. Iniciando vazio.', erro);
+        app.fotosReais = [];
+    }
+
+    try {
         const looksFavSalvos = localStorage.getItem('app_looks_favs');
         app.looksFavoritos = looksFavSalvos ? JSON.parse(looksFavSalvos) : {};
         app.looksFavoritos = Object.fromEntries(Object.entries(app.looksFavoritos || {}).map(([id, look]) => [
@@ -1068,6 +1090,164 @@ function finalizarMigracaoHistoricoLegado() {
     }
 }
 
+const VERSAO_FOTOS_REAIS_LEGADO = '20261205-fotos-reais-1';
+const URL_FOTOS_REAIS_LEGADO = `fotos_reais_legado.json?v=${VERSAO_FOTOS_REAIS_LEGADO}`;
+const CHAVE_FOTOS_REAIS_LEGADO_SINCRONIZADAS = 'fotosReaisLegadoSincronizadas';
+
+function fotosReaisLegadoSincronizadas() {
+    try {
+        return localStorage.getItem(CHAVE_FOTOS_REAIS_LEGADO_SINCRONIZADAS) === VERSAO_FOTOS_REAIS_LEGADO;
+    } catch (erro) {
+        return false;
+    }
+}
+
+function marcarFotosReaisLegadoSincronizadas() {
+    try {
+        localStorage.setItem(CHAVE_FOTOS_REAIS_LEGADO_SINCRONIZADAS, VERSAO_FOTOS_REAIS_LEGADO);
+    } catch (erro) {
+        console.warn('Não foi possível marcar o legado de fotos reais como sincronizado.', erro);
+    }
+}
+
+function getCaminhoFotoReal(foto) {
+    const valor = String(foto || '');
+    if (!valor || /^data:/i.test(valor) || /^https?:/i.test(valor)) return valor;
+    return encodeURI(valor);
+}
+
+function timestampFotoReal(foto) {
+    return timestampValor(foto?.criadoEm || foto?.updatedAt || foto?.updated_at || foto?.data);
+}
+
+function normalizarFotoReal(foto) {
+    if (!foto || typeof foto !== 'object' || !foto.id) return null;
+
+    const pecas = normalizarPecasLookParaHistorico(foto.pecas);
+    const lookIds = [...new Set([
+        ...(Array.isArray(foto.lookIds) ? foto.lookIds : []),
+        foto.lookId,
+    ].map(id => String(id || '').trim().toUpperCase()).filter(Boolean))];
+
+    return {
+        ...foto,
+        data: normalizarDataHistorico(foto.data)?.slice(0, 10) || String(foto.data || ''),
+        pecas,
+        lookId: foto.lookId || lookIds[0] || '',
+        lookIds,
+    };
+}
+
+function ordenarFotosReais(fotos = []) {
+    return [...fotos].sort((a, b) => {
+        const dataA = String(a?.data || '');
+        const dataB = String(b?.data || '');
+        if (dataA !== dataB) return dataB.localeCompare(dataA);
+        return timestampFotoReal(b) - timestampFotoReal(a);
+    });
+}
+
+function mesclarFotosReaisPorMaisRecente(local = [], nuvem = []) {
+    const mapa = new Map();
+
+    (local || []).forEach(foto => {
+        const normalizada = normalizarFotoReal(foto);
+        if (normalizada) mapa.set(normalizada.id, normalizada);
+    });
+
+    (nuvem || []).forEach(foto => {
+        const normalizada = normalizarFotoReal(foto);
+        if (!normalizada) return;
+
+        const atual = mapa.get(normalizada.id);
+        if (!atual) {
+            mapa.set(normalizada.id, normalizada);
+            return;
+        }
+
+        const usarNuvem = timestampFotoReal(normalizada) > timestampFotoReal(atual)
+            || (!atual.foto && normalizada.foto);
+        const vencedora = usarNuvem ? normalizada : atual;
+        const perdedora = usarNuvem ? atual : normalizada;
+
+        mapa.set(normalizada.id, {
+            ...perdedora,
+            ...vencedora,
+            pecas: [...new Set([...(vencedora.pecas || []), ...(perdedora.pecas || [])])],
+            lookIds: [...new Set([...(vencedora.lookIds || []), ...(perdedora.lookIds || [])])],
+            foto: vencedora.foto || perdedora.foto || '',
+        });
+    });
+
+    return ordenarFotosReais([...mapa.values()]);
+}
+
+async function carregarFotosReaisLegado() {
+    try {
+        const response = await fetch(URL_FOTOS_REAIS_LEGADO, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const dados = await response.json();
+        app.fotosReaisLegado = Array.isArray(dados?.fotos) ? dados.fotos : [];
+        return true;
+    } catch (erro) {
+        app.fotosReaisLegado = [];
+        console.warn('Não foi possível carregar o legado de fotos reais.', erro);
+        return false;
+    }
+}
+
+function mesclarFotosReaisLegadoNoApp() {
+    if (!Array.isArray(app.fotosReaisLegado) || !app.fotosReaisLegado.length) return false;
+
+    const mapa = new Map(app.fotosReais.map(foto => [foto.id, foto]));
+    let alterou = false;
+
+    app.fotosReaisLegado.forEach(foto => {
+        const normalizada = normalizarFotoReal(foto);
+        if (!normalizada) return;
+
+        const existente = mapa.get(normalizada.id);
+        if (!existente) {
+            mapa.set(normalizada.id, normalizada);
+            alterou = true;
+            return;
+        }
+
+        if (!existente.foto && normalizada.foto) {
+            mapa.set(normalizada.id, { ...existente, foto: normalizada.foto });
+            alterou = true;
+        }
+    });
+
+    if (alterou) app.fotosReais = ordenarFotosReais([...mapa.values()]);
+    return alterou;
+}
+
+function finalizarSincronizacaoFotosReaisLegado() {
+    if (app.supabaseSuportaFotosReais === false) return false;
+    if (fotosReaisLegadoSincronizadas()) return false;
+    if (!app.fotosReais.some(foto => foto.origem === 'legado')) return false;
+
+    try {
+        salvarDados();
+        marcarFotosReaisLegadoSincronizadas();
+        return true;
+    } catch (erro) {
+        console.warn('Não foi possível sincronizar o legado de fotos reais.', erro);
+        return false;
+    }
+}
+
+function prepararFotosReaisParaArmazenamentoLocal(fotos = [], opcoes = {}) {
+    const incluirFotos = opcoes.incluirFotos !== false;
+    return (fotos || []).map(foto => {
+        if (!foto || typeof foto !== 'object') return foto;
+        const copia = { ...foto };
+        if (!incluirFotos && valorEhFotoBase64(copia.foto)) delete copia.foto;
+        return copia;
+    });
+}
+
 /* ==================== SALVAR DADOS NO CELULAR ====================
    Persiste dados em localStorage (sobrevive ao fechar a app) */
 
@@ -1200,15 +1380,17 @@ function aplicarPesquisaPecasSalva() {
     filtrarPecas();
 }
 
-function gravarDadosLocaisNoNavegador({ incluirLooks = true, incluirOcasioes = false, incluirFotosHistorico = true } = {}) {
+function gravarDadosLocaisNoNavegador({ incluirLooks = true, incluirOcasioes = false, incluirFotosHistorico = true, incluirFotosReais = true } = {}) {
     const pecasPersonalizadasLocais = prepararMapaParaArmazenamentoLocal(
         compactarMapaPecasPersonalizadas(app.pecasPersonalizadas)
     );
     const looksFavoritosLocais = prepararMapaParaArmazenamentoLocal(app.looksFavoritos, { incluirFotosHistorico });
+    const fotosReaisLocais = prepararFotosReaisParaArmazenamentoLocal(app.fotosReais, { incluirFotos: incluirFotosReais });
 
     localStorage.setItem('app_historico', JSON.stringify(app.historico));
     if (incluirLooks) localStorage.setItem('app_looks_favs', JSON.stringify(looksFavoritosLocais));
     localStorage.setItem('app_pecas_personalizadas', JSON.stringify(pecasPersonalizadasLocais));
+    localStorage.setItem(FOTOS_REAIS_STORAGE_KEY, JSON.stringify(fotosReaisLocais));
     if (incluirOcasioes) localStorage.setItem('app_ocasioes_personalizadas', JSON.stringify(app.ocasioesPersonalizadas));
 }
 
@@ -1226,8 +1408,8 @@ function salvarDados(opcoes = {}) {
     } catch (erro) {
         if (erro?.name === 'QuotaExceededError' || String(erro?.message || '').toLowerCase().includes('quota')) {
             try {
-                gravarDadosLocaisNoNavegador({ incluirLooks, incluirFotosHistorico: false });
-                console.warn('Espaço local cheio. As fotos antigas do histórico de edições foram mantidas apenas na nuvem.');
+                gravarDadosLocaisNoNavegador({ incluirLooks, incluirFotosHistorico: false, incluirFotosReais: false });
+                console.warn('Espaço local cheio. As fotos do histórico e as fotos reais foram mantidas apenas na nuvem.');
             } catch (erroCompacto) {
                 throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
             }
@@ -1308,6 +1490,7 @@ async function inicializarSupabase() {
                 const importou = finalizarMigracaoHistoricoLegado();
                 if (importou) atualizarTelasAposSync();
             }
+            if (baixou) finalizarSincronizacaoFotosReaisLegado();
             if (baixou && app.supabaseSuportaPecas && app.supabaseSuportaOcasioes) {
                 atualizarStatusSupabase('Conta conectada e dados atualizados.', 'sucesso');
             } else if (baixou) {
@@ -1335,6 +1518,7 @@ async function inicializarSupabase() {
             const importou = finalizarMigracaoHistoricoLegado();
             if (importou) atualizarTelasAposSync();
         }
+        if (baixou) finalizarSincronizacaoFotosReaisLegado();
         if (baixou && app.supabaseSuportaPecas && app.supabaseSuportaOcasioes) {
             atualizarStatusSupabase('Conectado. Dados do app atualizados pela nuvem.', 'sucesso');
         } else if (baixou) {
@@ -1457,6 +1641,7 @@ function atualizarResumoSupabase(mensagem = '', tipo = app.statusSupabaseAtual) 
         const partes = ['histórico', 'looks'];
         partes.push(app.supabaseSuportaPecas === false ? 'peças pendentes de schema' : 'peças');
         partes.push(app.supabaseSuportaOcasioes === false ? 'ocasiões pendentes de schema' : 'ocasiões');
+        partes.push(app.supabaseSuportaFotosReais === false ? 'fotos reais pendentes de schema' : 'fotos reais');
         dados.textContent = partes.join(', ');
     }
 
@@ -1772,16 +1957,19 @@ async function baixarDadosSupabase({ silencioso = false } = {}) {
 
     let { data, error } = await app.supabase
         .from('wardrobe_sync')
-        .select('historico, looks_favoritos, pecas_personalizadas, ocasioes_personalizadas')
+        .select('historico, looks_favoritos, pecas_personalizadas, ocasioes_personalizadas, fotos_reais')
         .eq('user_id', app.usuarioSupabase.id)
         .maybeSingle();
 
-    app.supabaseSuportaPecas = !(error && /pecas_personalizadas/i.test(`${error.message || ''} ${error.details || ''}`));
-    app.supabaseSuportaOcasioes = !(error && /ocasioes_personalizadas/i.test(`${error.message || ''} ${error.details || ''}`));
-    if (!app.supabaseSuportaPecas || !app.supabaseSuportaOcasioes) {
+    const textoErroSelect = `${error?.message || ''} ${error?.details || ''}`;
+    app.supabaseSuportaPecas = !/pecas_personalizadas/i.test(textoErroSelect);
+    app.supabaseSuportaOcasioes = !/ocasioes_personalizadas/i.test(textoErroSelect);
+    app.supabaseSuportaFotosReais = !/fotos_reais/i.test(textoErroSelect);
+    if (!app.supabaseSuportaPecas || !app.supabaseSuportaOcasioes || !app.supabaseSuportaFotosReais) {
         const colunas = ['historico', 'looks_favoritos'];
         if (app.supabaseSuportaPecas) colunas.push('pecas_personalizadas');
         if (app.supabaseSuportaOcasioes) colunas.push('ocasioes_personalizadas');
+        if (app.supabaseSuportaFotosReais) colunas.push('fotos_reais');
         ({ data, error } = await app.supabase
             .from('wardrobe_sync')
             .select(colunas.join(', '))
@@ -1867,28 +2055,38 @@ async function enviarDadosSupabase({ silencioso = false, mesclarAntes = true } =
 
         app.pecasPersonalizadas = compactarMapaPecasPersonalizadas(app.pecasPersonalizadas);
 
-        const montarPayload = (incluirPecas, incluirOcasioes) => ({
+        const montarPayload = (incluirPecas, incluirOcasioes, incluirFotosReais) => ({
             user_id: app.usuarioSupabase.id,
             historico: app.historico,
             looks_favoritos: app.looksFavoritos,
             ...(incluirPecas ? { pecas_personalizadas: app.pecasPersonalizadas } : {}),
             ...(incluirOcasioes ? { ocasioes_personalizadas: app.ocasioesPersonalizadas } : {}),
+            ...(incluirFotosReais ? { fotos_reais: app.fotosReais } : {}),
             updated_at: new Date().toISOString(),
         });
 
-        const enviarPayload = (incluirPecas, incluirOcasioes) => app.supabase
+        const enviarPayload = (incluirPecas, incluirOcasioes, incluirFotosReais) => app.supabase
             .from('wardrobe_sync')
-            .upsert(montarPayload(incluirPecas, incluirOcasioes), { onConflict: 'user_id' })
+            .upsert(montarPayload(incluirPecas, incluirOcasioes, incluirFotosReais), { onConflict: 'user_id' })
             .select('updated_at')
             .single();
 
-        let { data, error } = await enviarPayload(app.supabaseSuportaPecas !== false, app.supabaseSuportaOcasioes !== false);
+        let { data, error } = await enviarPayload(
+            app.supabaseSuportaPecas !== false,
+            app.supabaseSuportaOcasioes !== false,
+            app.supabaseSuportaFotosReais !== false
+        );
 
-        if (error && /pecas_personalizadas|ocasioes_personalizadas/i.test(`${error.message || ''} ${error.details || ''}`)) {
+        if (error && /pecas_personalizadas|ocasioes_personalizadas|fotos_reais/i.test(`${error.message || ''} ${error.details || ''}`)) {
             const textoErro = `${error.message || ''} ${error.details || ''}`;
             if (/pecas_personalizadas/i.test(textoErro)) app.supabaseSuportaPecas = false;
             if (/ocasioes_personalizadas/i.test(textoErro)) app.supabaseSuportaOcasioes = false;
-            ({ data, error } = await enviarPayload(app.supabaseSuportaPecas !== false, app.supabaseSuportaOcasioes !== false));
+            if (/fotos_reais/i.test(textoErro)) app.supabaseSuportaFotosReais = false;
+            ({ data, error } = await enviarPayload(
+                app.supabaseSuportaPecas !== false,
+                app.supabaseSuportaOcasioes !== false,
+                app.supabaseSuportaFotosReais !== false
+            ));
         }
 
         if (error) {
@@ -1904,8 +2102,11 @@ async function enviarDadosSupabase({ silencioso = false, mesclarAntes = true } =
             const avisoOcasioes = app.supabaseSuportaOcasioes === false
                 ? ' Ocasiões editadas ainda não foram enviadas porque falta atualizar o schema do Supabase.'
                 : '';
+            const avisoFotosReais = app.supabaseSuportaFotosReais === false
+                ? ' Fotos reais ainda não foram enviadas porque falta atualizar o schema do Supabase.'
+                : '';
             atualizarStatusSupabase(
-                `Dados enviados para a nuvem (${app.historico.length} registros, ${Object.keys(app.looksFavoritos).length} looks criados). Última gravação: ${formatarDataHoraSupabase(data?.updated_at)}.${avisoPecas}${avisoOcasioes}`,
+                `Dados enviados para a nuvem (${app.historico.length} registros, ${Object.keys(app.looksFavoritos).length} looks criados). Última gravação: ${formatarDataHoraSupabase(data?.updated_at)}.${avisoPecas}${avisoOcasioes}${avisoFotosReais}`,
                 'sucesso'
             );
         }
@@ -2170,8 +2371,8 @@ function salvarDadosLocal() {
     } catch (erro) {
         if (erro?.name === 'QuotaExceededError' || String(erro?.message || '').toLowerCase().includes('quota')) {
             try {
-                gravarDadosLocaisNoNavegador({ incluirOcasioes: true, incluirFotosHistorico: false });
-                console.warn('Espaço local cheio. As fotos antigas do histórico de edições foram mantidas apenas na nuvem.');
+                gravarDadosLocaisNoNavegador({ incluirOcasioes: true, incluirFotosHistorico: false, incluirFotosReais: false });
+                console.warn('Espaço local cheio. As fotos do histórico e as fotos reais foram mantidas apenas na nuvem.');
             } catch (erroCompacto) {
                 throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
             }
@@ -2308,6 +2509,9 @@ function mesclarDadosNuvem(data) {
     app.looksFavoritos = mesclarLooksPorMaisRecente(app.looksFavoritos, data.looks_favoritos || {});
     app.pecasPersonalizadas = mesclarMapaPorMaisRecente(app.pecasPersonalizadas, data.pecas_personalizadas || {}, timestampPecaSync);
     app.ocasioesPersonalizadas = mesclarMapaPorMaisRecente(app.ocasioesPersonalizadas, data.ocasioes_personalizadas || {}, timestampOcasiaoSync);
+    if (Array.isArray(data.fotos_reais)) {
+        app.fotosReais = mesclarFotosReaisPorMaisRecente(app.fotosReais, data.fotos_reais);
+    }
     aplicarPecasPersonalizadas();
     aplicarOcasioesPersonalizadas();
     app.mapaUsosLooksAtual = null;
@@ -2326,6 +2530,9 @@ function atualizarTelasAposSync() {
     }
     if (document.getElementById('historico')?.style.display !== 'none') {
         inicializarHistorico();
+    }
+    if (document.getElementById('modal-fotos-reais')?.style.display !== 'none') {
+        renderGaleriaFotosReais();
     }
 }
 
@@ -9883,6 +10090,373 @@ function renderHistoricoEdicoesLook(look) {
     }).join('');
 
     container.innerHTML = cardVersaoAtual + cardsAnteriores;
+}
+
+function abrirGaleriaFotosReais(origemTela = '') {
+    app.fotoRealTelaOrigem = origemTela;
+    const modal = document.getElementById('modal-fotos-reais');
+    if (!modal) return;
+
+    const busca = document.getElementById('fotos-reais-busca');
+    if (busca) busca.value = '';
+    renderGaleriaFotosReais();
+    abrirModalEmpilhado(modal);
+}
+
+function fecharGaleriaFotosReais() {
+    fecharModalEspecifico(document.getElementById('modal-fotos-reais'));
+}
+
+function formatarDataFotoReal(data) {
+    const normalizada = normalizarDataHistorico(data);
+    return normalizada ? formatarDataBR(normalizada.slice(0, 10)) : (data || 'Sem data');
+}
+
+function renderGaleriaFotosReais() {
+    const container = document.getElementById('fotos-reais-grid');
+    if (!container) return;
+
+    const busca = normalizarTexto(document.getElementById('fotos-reais-busca')?.value || '');
+    const fotos = ordenarFotosReais(app.fotosReais).filter(foto => {
+        if (!busca) return true;
+        const texto = normalizarTexto([
+            foto.data,
+            foto.origem,
+            foto.lookId,
+            ...(foto.lookIds || []),
+            ...(foto.pecas || []),
+        ].join(' '));
+        return texto.includes(busca);
+    });
+
+    const resumo = document.getElementById('fotos-reais-resumo');
+    if (resumo) {
+        const total = app.fotosReais.length;
+        const palavraFoto = total === 1 ? 'foto real' : 'fotos reais';
+        const palavraCadastrada = total === 1 ? 'cadastrada' : 'cadastradas';
+        resumo.textContent = busca
+            ? `${fotos.length} de ${total} ${palavraFoto}`
+            : `${total} ${palavraFoto} ${palavraCadastrada}`;
+    }
+
+    if (!fotos.length) {
+        container.innerHTML = `<p class="texto-ajuda fotos-reais-vazio">Nenhuma foto real encontrada. Use “+ Adicionar foto” para tirar ou escolher uma foto.</p>`;
+        return;
+    }
+
+    container.innerHTML = fotos.map(foto => {
+        const totalPecas = (foto.pecas || []).length;
+        const look = foto.lookId ? `Look ${foto.lookId}` : 'Sem look vinculado';
+        return `
+            <button type="button" class="foto-real-card" onclick="abrirDetalheFotoReal('${escapeHtml(foto.id)}')">
+                <img src="${escapeHtml(getCaminhoFotoReal(foto.foto) || imagemFallback())}"
+                     alt="Foto real de ${escapeHtml(formatarDataFotoReal(foto.data))}" loading="lazy"
+                     onerror="this.src='${imagemFallback()}'">
+                <span class="foto-real-card-info">
+                    <strong>${escapeHtml(formatarDataFotoReal(foto.data))}</strong>
+                    <small>${totalPecas} peça${totalPecas === 1 ? '' : 's'} · ${escapeHtml(look)}</small>
+                    ${foto.origem === 'legado' ? '<small class="foto-real-legado">Legado</small>' : ''}
+                </span>
+            </button>
+        `;
+    }).join('');
+}
+
+function abrirDetalheFotoReal(id) {
+    const foto = app.fotosReais.find(item => item.id === id);
+    if (!foto) return;
+
+    app.fotoRealDetalheId = id;
+    const modal = document.getElementById('modal-foto-real-detalhe');
+    const imagem = document.getElementById('foto-real-detalhe-img');
+    const titulo = document.getElementById('foto-real-detalhe-data');
+    const resumo = document.getElementById('foto-real-detalhe-resumo');
+    const pecas = document.getElementById('foto-real-detalhe-pecas');
+    const botaoLook = document.getElementById('foto-real-detalhe-look');
+    const botaoExcluir = document.getElementById('foto-real-detalhe-excluir');
+
+    if (imagem) {
+        imagem.src = getCaminhoFotoReal(foto.foto) || imagemFallback();
+        imagem.onerror = () => { imagem.src = imagemFallback(); };
+    }
+    if (titulo) titulo.textContent = `Foto de ${formatarDataFotoReal(foto.data)}`;
+    if (resumo) {
+        const look = foto.lookId ? `Look ${foto.lookId}` : 'Sem look vinculado';
+        resumo.textContent = `${(foto.pecas || []).length} peça${(foto.pecas || []).length === 1 ? '' : 's'} · ${look}`;
+    }
+    if (pecas) pecas.innerHTML = criarPecasHistoricoEdicaoLookHtml(foto.pecas || []);
+
+    if (botaoLook) {
+        const lookExiste = Boolean(foto.lookId && obterLookPorId(foto.lookId));
+        botaoLook.style.display = lookExiste ? '' : 'none';
+        botaoLook.onclick = () => {
+            fecharModalEspecifico(modal);
+            mostrarDetalhesLook(foto.lookId);
+        };
+    }
+
+    if (botaoExcluir) {
+        botaoExcluir.style.display = foto.origem === 'legado' ? 'none' : '';
+        botaoExcluir.onclick = () => excluirFotoReal(foto.id);
+    }
+
+    abrirModalEmpilhado(modal);
+}
+
+function fecharDetalheFotoReal() {
+    fecharModalEspecifico(document.getElementById('modal-foto-real-detalhe'));
+}
+
+function excluirFotoReal(id) {
+    const foto = app.fotosReais.find(item => item.id === id);
+    if (!foto || foto.origem === 'legado') return;
+    if (!confirm(`Excluir a foto de ${formatarDataFotoReal(foto.data)}?`)) return;
+
+    app.fotosReais = app.fotosReais.filter(item => item.id !== id);
+    try {
+        salvarDados();
+    } catch (erro) {
+        console.warn('Não foi possível excluir a foto real.', erro);
+    }
+    fecharDetalheFotoReal();
+    renderGaleriaFotosReais();
+}
+
+function abrirNovaFotoReal() {
+    app.fotoRealTemporaria = null;
+    app.pecasSelecionadasFotoReal = [];
+
+    const modal = document.getElementById('modal-nova-foto-real');
+    if (!modal) return;
+
+    const arquivo = document.getElementById('foto-real-arquivo');
+    const data = document.getElementById('foto-real-data');
+    const busca = document.getElementById('foto-real-busca-peca');
+    const previewWrap = document.getElementById('foto-real-preview-wrap');
+    const preview = document.getElementById('foto-real-preview');
+
+    if (arquivo) arquivo.value = '';
+    if (data) data.value = obterHojeISO();
+    if (busca) busca.value = '';
+    if (previewWrap) previewWrap.style.display = 'none';
+    if (preview) preview.removeAttribute('src');
+
+    renderSeletorPecasFotoReal();
+    atualizarLooksInferidosFotoReal();
+    abrirModalEmpilhado(modal);
+}
+
+function fecharNovaFotoReal() {
+    fecharModalEspecifico(document.getElementById('modal-nova-foto-real'));
+}
+
+function lerArquivoComoDataUrl(arquivo) {
+    return new Promise((resolve, reject) => {
+        const leitor = new FileReader();
+        leitor.onload = () => resolve(leitor.result);
+        leitor.onerror = () => reject(new Error('Não foi possível ler a foto selecionada.'));
+        leitor.readAsDataURL(arquivo);
+    });
+}
+
+function redimensionarFotoReal(dataUrl, maximo = 1280, qualidade = 0.72) {
+    return new Promise((resolve, reject) => {
+        const imagem = new Image();
+        imagem.onload = () => {
+            try {
+                const escala = Math.min(1, maximo / Math.max(imagem.width || 1, imagem.height || 1));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round((imagem.width || 1) * escala));
+                canvas.height = Math.max(1, Math.round((imagem.height || 1) * escala));
+                const contexto = canvas.getContext('2d');
+                contexto.fillStyle = '#ffffff';
+                contexto.fillRect(0, 0, canvas.width, canvas.height);
+                contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', qualidade));
+            } catch (erro) {
+                reject(new Error('Não foi possível preparar a foto.'));
+            }
+        };
+        imagem.onerror = () => reject(new Error('Não foi possível abrir a foto selecionada.'));
+        imagem.src = dataUrl;
+    });
+}
+
+async function carregarFotoRealSelecionada(input) {
+    const arquivo = input?.files?.[0];
+    if (!arquivo) return;
+
+    try {
+        const original = await lerArquivoComoDataUrl(arquivo);
+        app.fotoRealTemporaria = await redimensionarFotoReal(original);
+        const previewWrap = document.getElementById('foto-real-preview-wrap');
+        const preview = document.getElementById('foto-real-preview');
+        if (preview) preview.src = app.fotoRealTemporaria;
+        if (previewWrap) previewWrap.style.display = '';
+    } catch (erro) {
+        app.fotoRealTemporaria = null;
+        alert(erro?.message || 'Não foi possível carregar a foto.');
+    }
+}
+
+function renderSeletorPecasFotoReal() {
+    const container = document.getElementById('foto-real-pecas');
+    if (!container) return;
+
+    const busca = normalizarTexto(document.getElementById('foto-real-busca-peca')?.value || '');
+    const selecionadas = new Set(app.pecasSelecionadasFotoReal);
+    const pecas = Object.values(app.pecas || {})
+        .filter(peca => peca?.id)
+        .filter(peca => {
+            if (!busca) return true;
+            return normalizarTexto([
+                peca.id,
+                peca.tipo,
+                peca.subtipo,
+                peca.cor_detalhe,
+                peca.cor,
+                peca.padronagem,
+            ].join(' ')).includes(busca);
+        })
+        .sort((a, b) => String(a.id).localeCompare(String(b.id), 'pt-BR', { numeric: true }));
+
+    container.innerHTML = pecas.map(peca => {
+        const marcada = selecionadas.has(peca.id);
+        const detalhe = [peca.tipo, peca.subtipo, peca.cor_detalhe].filter(valorVisivel).join(' · ');
+        return `
+            <button type="button" class="foto-real-peca-card ${marcada ? 'selecionada' : ''}"
+                    data-id="${escapeHtml(peca.id)}" onclick="alternarPecaFotoReal('${escapeHtml(peca.id)}')">
+                <span class="foto-real-peca-check">${marcada ? '✓' : ''}</span>
+                <img src="${escapeHtml(getCaminhoFoto(peca.id))}" alt="${escapeHtml(peca.tipo || peca.id)}"
+                     loading="lazy" onerror="this.src='${imagemFallback()}'">
+                <span>${escapeHtml(peca.id)}</span>
+                <small>${escapeHtml(detalhe || 'Peça')}</small>
+            </button>
+        `;
+    }).join('') || '<p class="texto-ajuda">Nenhuma peça encontrada.</p>';
+}
+
+function alternarPecaFotoReal(id) {
+    if (!app.pecas?.[id]) return;
+
+    const indice = app.pecasSelecionadasFotoReal.indexOf(id);
+    if (indice >= 0) {
+        app.pecasSelecionadasFotoReal.splice(indice, 1);
+    } else {
+        app.pecasSelecionadasFotoReal.push(id);
+    }
+
+    const card = document.querySelector(`.foto-real-peca-card[data-id="${id}"]`);
+    if (card) {
+        const marcada = app.pecasSelecionadasFotoReal.includes(id);
+        card.classList.toggle('selecionada', marcada);
+        const check = card.querySelector('.foto-real-peca-check');
+        if (check) check.textContent = marcada ? '✓' : '';
+    }
+
+    atualizarLooksInferidosFotoReal();
+}
+
+function inferirLooksPorPecasFotoReal(pecas) {
+    const alvo = new Set((pecas || []).filter(Boolean));
+    if (!alvo.size) return [];
+
+    return obterTodosLooks()
+        .map(look => {
+            const lookPecas = [...new Set((look.pecas || []).filter(Boolean))];
+            const comuns = lookPecas.filter(id => alvo.has(id)).length;
+            if (!comuns) return null;
+            const faltando = [...alvo].filter(id => !lookPecas.includes(id)).length;
+            const extras = lookPecas.filter(id => !alvo.has(id)).length;
+            return {
+                look,
+                comuns,
+                faltando,
+                extras,
+                exato: faltando === 0 && extras === 0,
+            };
+        })
+        .filter(Boolean)
+        .sort((a, b) => (
+            Number(b.exato) - Number(a.exato)
+            || a.faltando - b.faltando
+            || a.extras - b.extras
+            || b.comuns - a.comuns
+            || String(a.look.id).localeCompare(String(b.look.id), 'pt-BR', { numeric: true })
+        ))
+        .slice(0, 30);
+}
+
+function atualizarLooksInferidosFotoReal() {
+    const select = document.getElementById('foto-real-look');
+    if (!select) return;
+
+    const valorAnterior = select.value;
+    const pecas = app.pecasSelecionadasFotoReal || [];
+    const candidatos = inferirLooksPorPecasFotoReal(pecas);
+    const texto = document.getElementById('foto-real-inferencia');
+
+    select.innerHTML = '<option value="">Não vincular a um look</option>' + candidatos.map(item => {
+        const look = item.look;
+        const detalhe = item.exato ? 'peças exatas' : `${item.comuns} peça${item.comuns === 1 ? '' : 's'} em comum`;
+        return `<option value="${escapeHtml(look.id)}">${escapeHtml(look.id)} · ${escapeHtml(detalhe)}</option>`;
+    }).join('');
+
+    const candidatoExato = candidatos.find(item => item.exato);
+    if (candidatoExato) {
+        select.value = candidatoExato.look.id;
+    } else if (valorAnterior && candidatos.some(item => String(item.look.id) === String(valorAnterior))) {
+        select.value = valorAnterior;
+    }
+
+    if (texto) {
+        if (!pecas.length) {
+            texto.textContent = 'Marque as peças da foto para inferir o look automaticamente.';
+        } else if (!candidatos.length) {
+            texto.textContent = 'Nenhum look encontrado com essas peças. Você pode salvar a foto sem vincular.';
+        } else if (candidatos[0].exato) {
+            texto.textContent = `Look inferido: ${candidatos[0].look.id} (peças exatas).`;
+        } else {
+            texto.textContent = `${candidatos.length} look${candidatos.length === 1 ? '' : 's'} encontrado${candidatos.length === 1 ? '' : 's'}; escolha o mais adequado.`;
+        }
+    }
+}
+
+function salvarFotoReal() {
+    if (!app.fotoRealTemporaria) {
+        alert('Tire ou escolha uma foto primeiro.');
+        return;
+    }
+
+    const data = document.getElementById('foto-real-data')?.value || obterHojeISO();
+    const lookId = document.getElementById('foto-real-look')?.value || '';
+    const pecas = [...new Set(app.pecasSelecionadasFotoReal || [])];
+    const id = `foto-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const foto = {
+        id,
+        data,
+        pecas,
+        lookId,
+        lookIds: lookId ? [lookId] : [],
+        foto: app.fotoRealTemporaria,
+        origem: 'app',
+        criadoEm: new Date().toISOString(),
+    };
+
+    app.fotosReais = ordenarFotosReais([foto, ...app.fotosReais]);
+
+    try {
+        salvarDados();
+    } catch (erro) {
+        app.fotosReais = app.fotosReais.filter(item => item.id !== id);
+        alert(erro?.message || 'Não foi possível salvar a foto real.');
+        return;
+    }
+
+    app.fotoRealTemporaria = null;
+    app.pecasSelecionadasFotoReal = [];
+    fecharNovaFotoReal();
+    renderGaleriaFotosReais();
 }
 
 async function salvarLookHistorico() {

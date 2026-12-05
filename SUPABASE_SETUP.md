@@ -20,6 +20,8 @@ Voce precisa ter:
 - O arquivo `supabase_schema.sql`, que ja esta nesta pasta.
 - O arquivo `js/supabase-config.js`, que tambem ja esta nesta pasta.
 
+> Se voce ja usava o app antes da feature de fotos reais, rode novamente o `supabase_schema.sql` no SQL Editor para adicionar a coluna `fotos_reais`.
+
 ## 1. Criar uma conta no Supabase
 
 1. Acesse `https://supabase.com`.
