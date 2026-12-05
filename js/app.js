@@ -950,7 +950,7 @@ function carregarDados() {
     console.log(`✅ Carregados ${Object.keys(app.looksFavoritos).length} looks favoritos`);
 }
 
-const VERSAO_HISTORICO_LOOKS_LEGADO = '20261204-legado-1';
+const VERSAO_HISTORICO_LOOKS_LEGADO = '20261205-legado-2';
 const URL_HISTORICO_LOOKS_LEGADO = `historico_looks_legado.json?v=${VERSAO_HISTORICO_LOOKS_LEGADO}`;
 const CHAVE_HISTORICO_LOOKS_LEGADO_IMPORTADO = 'historicoLooksLegadoImportado';
 
