@@ -9834,7 +9834,7 @@ function renderHistoricoEdicoesLook(look) {
 
     const pecasAtuais = normalizarPecasLookParaHistorico(look.pecas);
     const fotoAtual = getCaminhoFotoLook(look.id);
-    const dataAtual = look.editadoEm ? formatarDataHoraFicha(look.editadoEm) : '';
+    const dataAtual = formatarDataHoraFicha(obterDataUltimaAlteracaoLook(look) || look.editadoEm);
     const cardVersaoAtual = `
         <article class="look-edicao-card look-edicao-card-atual">
             <div class="look-edicao-foto-wrap">
