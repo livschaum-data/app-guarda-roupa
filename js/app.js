@@ -9850,10 +9850,19 @@ function renderHistoricoEdicoesLook(look) {
         </article>
     `;
 
-    const cardsAnteriores = edicoes.map(edicao => {
+    const edicoesOrdenadas = [...edicoes].sort((a, b) => (
+        timestampValor(b.editadoEm || b.editado_em) - timestampValor(a.editadoEm || a.editado_em)
+    ));
+    const dataCriacao = formatarDataHoraFicha(obterDataCriacaoLook(look));
+
+    const cardsAnteriores = edicoesOrdenadas.map((edicao, indice) => {
         const pecasAntes = normalizarPecasLookParaHistorico(edicao.pecasAntes || edicao.pecas_antes);
         const fotoAntes = edicao.fotoAntes || edicao.foto_antes || '';
-        const dataEdicao = formatarDataHoraFicha(edicao.editadoEm || edicao.editado_em);
+        const ehVersaoMaisAntiga = indice === edicoesOrdenadas.length - 1;
+        const dataEdicao = ehVersaoMaisAntiga && dataCriacao
+            ? dataCriacao
+            : formatarDataHoraFicha(edicao.editadoEm || edicao.editado_em);
+        const rotuloData = ehVersaoMaisAntiga && dataCriacao ? 'Criado em' : 'Editado em';
 
         return `
             <article class="look-edicao-card">
@@ -9865,7 +9874,7 @@ function renderHistoricoEdicoesLook(look) {
                 </div>
                 <div class="look-edicao-info">
                     <strong>Versão anterior</strong>
-                    <small>Editado em ${escapeHtml(dataEdicao || 'data não registrada')}</small>
+                    <small>${rotuloData} ${escapeHtml(dataEdicao || 'data não registrada')}</small>
                     <small>${pecasAntes.length} peça${pecasAntes.length === 1 ? '' : 's'} antes da edição</small>
                     <div class="look-edicao-pecas">${criarPecasHistoricoEdicaoLookHtml(pecasAntes)}</div>
                 </div>
