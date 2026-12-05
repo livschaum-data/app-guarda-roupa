@@ -27,7 +27,7 @@
     </script>
     <link rel="preload" href="dados_guarda_roupa.json" as="fetch" crossorigin="anonymous">
     <link rel="preload" href="fotos/home-illustration.jpg" as="image">
-        <link rel="stylesheet" href="css/style.css?v=20261205-fotos-reais">
+        <link rel="stylesheet" href="css/style.css?v=20261205-fotos-contexto">
 </head>
 <body>
     <div id="app">
@@ -635,6 +635,7 @@
                 <div style="display: flex; gap: 10px; margin-top: 20px;">
                     <button class="btn-secundario" onclick="fecharModal()">Fechar</button>
                     <button id="looks-existentes-peca-modal" class="btn-secundario" type="button" onclick="abrirLooksExistentesPeca()">Looks existentes</button>
+                    <button id="fotos-reais-peca-modal" class="btn-secundario" type="button" onclick="abrirFotosReaisDaPeca()">Fotos reais</button>
                     <button id="looks-sugeridos-peca-modal" class="btn-secundario" type="button" onclick="abrirLooksSugeridosPeca()" style="display:none;">Looks e acessórios</button>
                     <button id="editar-peca-modal" class="btn-secundario" type="button" onclick="abrirEdicaoPeca()">Editar</button>
                     <button id="cancelar-edicao-peca-modal" class="btn-secundario" type="button" onclick="cancelarEdicaoPeca()" style="display:none;">Cancelar</button>
@@ -717,6 +718,7 @@
                 <div style="display: flex; gap: 10px; margin-top: 20px;">
                     <button class="btn-secundario" onclick="fecharModalLookDetalhes()">Fechar</button>
                     <button id="datas-uso-look-modal" class="btn-secundario" type="button">Datas de uso</button>
+                    <button id="fotos-reais-look-modal" class="btn-secundario" type="button" onclick="abrirFotosReaisDoLook()">Fotos reais</button>
                     <button id="editar-look-modal" class="btn-secundario" type="button">Editar</button>
                     <button id="cancelar-edicao-look-modal" class="btn-secundario" type="button" style="display:none;">Cancelar edição</button>
                     <button id="salvar-look-modal" class="btn-principal" type="button" style="display:none;">Salvar</button>
@@ -855,12 +857,15 @@
                 <button class="btn-fechar" type="button" onclick="fecharGaleriaFotosReais()" aria-label="Fechar">x</button>
                 <div class="fotos-reais-topo">
                     <div>
-                        <h2>Fotos reais</h2>
+                        <h2 id="titulo-fotos-reais">Fotos reais</h2>
                         <p id="fotos-reais-resumo" class="texto-ajuda"></p>
                     </div>
                     <button class="btn-principal" type="button" onclick="abrirNovaFotoReal()">+ Adicionar foto</button>
                 </div>
-                <input type="search" id="fotos-reais-busca" class="fotos-reais-busca" placeholder="Buscar por data, peça ou look..." oninput="renderGaleriaFotosReais()" autocomplete="off">
+                <div class="fotos-reais-busca-linha">
+                    <input type="search" id="fotos-reais-busca" class="fotos-reais-busca" placeholder="Buscar por data, peça ou look..." oninput="renderGaleriaFotosReais()" autocomplete="off">
+                    <button id="fotos-reais-limpar-filtro" class="btn-secundario" type="button" onclick="limparFiltroFotosReais()" style="display:none;">Limpar filtro</button>
+                </div>
                 <div id="fotos-reais-grid" class="fotos-reais-grid"></div>
             </div>
         </div>
@@ -968,7 +973,7 @@
          A ordem importa! CSS deve carregar antes, depois o app.js -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js?v=20260624-config-supabase"></script>
-    <script src="js/app.js?v=20261205-fotos-reais"></script>
+    <script src="js/app.js?v=20261205-fotos-contexto"></script>
 </body>
 </html>
 

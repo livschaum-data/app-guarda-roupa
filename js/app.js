@@ -186,6 +186,7 @@ const app = {
     fotoRealTemporaria: null,
     fotoRealTelaOrigem: '',
     fotoRealDetalheId: null,
+    filtroFotosReais: null,
     supabaseSuportaFotosReais: true,
     pecaEmDetalhes: null,
     mesCalendarioHistorico: null,
@@ -10092,8 +10093,9 @@ function renderHistoricoEdicoesLook(look) {
     container.innerHTML = cardVersaoAtual + cardsAnteriores;
 }
 
-function abrirGaleriaFotosReais(origemTela = '') {
+function abrirGaleriaFotosReais(origemTela = '', filtro = null) {
     app.fotoRealTelaOrigem = origemTela;
+    app.filtroFotosReais = filtro;
     const modal = document.getElementById('modal-fotos-reais');
     if (!modal) return;
 
@@ -10101,6 +10103,25 @@ function abrirGaleriaFotosReais(origemTela = '') {
     if (busca) busca.value = '';
     renderGaleriaFotosReais();
     abrirModalEmpilhado(modal);
+}
+
+function abrirFotosReaisDaPeca() {
+    const pecaId = app.pecaEmDetalhes;
+    if (!pecaId) return;
+    abrirGaleriaFotosReais('pecas', { tipo: 'peca', id: pecaId });
+}
+
+function abrirFotosReaisDoLook() {
+    const lookId = document.getElementById('modal-look-detalhes')?.dataset.lookId;
+    if (!lookId) return;
+    abrirGaleriaFotosReais('looks', { tipo: 'look', id: lookId });
+}
+
+function limparFiltroFotosReais() {
+    app.filtroFotosReais = null;
+    const busca = document.getElementById('fotos-reais-busca');
+    if (busca) busca.value = '';
+    renderGaleriaFotosReais();
 }
 
 function fecharGaleriaFotosReais() {
@@ -10116,8 +10137,18 @@ function renderGaleriaFotosReais() {
     const container = document.getElementById('fotos-reais-grid');
     if (!container) return;
 
+    const filtro = app.filtroFotosReais;
     const busca = normalizarTexto(document.getElementById('fotos-reais-busca')?.value || '');
-    const fotos = ordenarFotosReais(app.fotosReais).filter(foto => {
+    const fotosContexto = app.fotosReais.filter(foto => {
+        if (!filtro) return true;
+        if (filtro.tipo === 'peca') return (foto.pecas || []).includes(filtro.id);
+        if (filtro.tipo === 'look') {
+            return foto.lookId === filtro.id || (foto.lookIds || []).includes(filtro.id);
+        }
+        return true;
+    });
+
+    const fotos = ordenarFotosReais(fotosContexto).filter(foto => {
         if (!busca) return true;
         const texto = normalizarTexto([
             foto.data,
@@ -10129,18 +10160,37 @@ function renderGaleriaFotosReais() {
         return texto.includes(busca);
     });
 
+    const titulo = document.getElementById('titulo-fotos-reais');
+    if (titulo) {
+        titulo.textContent = filtro?.tipo === 'peca'
+            ? `Fotos reais da peça ${filtro.id}`
+            : filtro?.tipo === 'look'
+                ? `Fotos reais do look ${filtro.id}`
+                : 'Fotos reais';
+    }
+
+    const limparFiltro = document.getElementById('fotos-reais-limpar-filtro');
+    if (limparFiltro) limparFiltro.style.display = filtro ? '' : 'none';
+
     const resumo = document.getElementById('fotos-reais-resumo');
     if (resumo) {
-        const total = app.fotosReais.length;
+        const total = fotosContexto.length;
         const palavraFoto = total === 1 ? 'foto real' : 'fotos reais';
-        const palavraCadastrada = total === 1 ? 'cadastrada' : 'cadastradas';
+        const palavraStatus = total === 1
+            ? (filtro ? 'encontrada' : 'cadastrada')
+            : (filtro ? 'encontradas' : 'cadastradas');
         resumo.textContent = busca
             ? `${fotos.length} de ${total} ${palavraFoto}`
-            : `${total} ${palavraFoto} ${palavraCadastrada}`;
+            : `${total} ${palavraFoto} ${palavraStatus}`;
     }
 
     if (!fotos.length) {
-        container.innerHTML = `<p class="texto-ajuda fotos-reais-vazio">Nenhuma foto real encontrada. Use “+ Adicionar foto” para tirar ou escolher uma foto.</p>`;
+        const mensagem = filtro?.tipo === 'peca'
+            ? `Nenhuma foto real encontrada para a peça ${escapeHtml(filtro.id)}.`
+            : filtro?.tipo === 'look'
+                ? `Nenhuma foto real encontrada para o look ${escapeHtml(filtro.id)}.`
+                : 'Nenhuma foto real encontrada. Use “+ Adicionar foto” para tirar ou escolher uma foto.';
+        container.innerHTML = `<p class="texto-ajuda fotos-reais-vazio">${mensagem}</p>`;
         return;
     }
 

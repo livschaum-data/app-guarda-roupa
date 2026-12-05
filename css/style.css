@@ -2844,15 +2844,28 @@ body {
     margin: 0 0 4px;
 }
 
+.fotos-reais-busca-linha {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 8px 0 14px;
+}
+
 .fotos-reais-busca {
     width: 100%;
-    margin: 8px 0 14px;
+    min-width: 0;
+    flex: 1;
     padding: 10px 12px;
     border: 1px solid var(--cor-borda);
     border-radius: 8px;
     background: var(--cor-fundo-card);
     color: var(--cor-texto);
     font: inherit;
+}
+
+.fotos-reais-busca-linha .btn-secundario {
+    flex: 0 0 auto;
+    margin: 0;
 }
 
 .fotos-reais-grid {
@@ -3048,6 +3061,14 @@ body {
 
     .fotos-reais-grid {
         grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    .fotos-reais-busca-linha {
+        flex-direction: column;
+    }
+
+    .fotos-reais-busca-linha .btn-secundario {
+        width: 100%;
     }
 }
 
