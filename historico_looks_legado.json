@@ -1,6 +1,6 @@
 {
-  "versao": 3,
-  "geradoEm": "2026-12-07T01:21:14-03:00",
+  "versao": 4,
+  "geradoEm": "2026-12-07T12:06:36-03:00",
   "looks": {
     "CFL0054": [
       {
@@ -234,6 +234,19 @@
           "ID0224"
         ],
         "fotoAntes": "fotos/looks_old/old_ID0199_ID0261_ID0224_CL0594.webp"
+      }
+    ],
+    "CL0627": [
+      {
+        "id": "legado-old_ID0200_ID0247_ID0228_CL0627",
+        "editadoEm": "2021-06-28T22:12:01-03:00",
+        "origem": "legado",
+        "pecasAntes": [
+          "ID0200",
+          "ID0247",
+          "ID0228"
+        ],
+        "fotoAntes": "fotos/looks_old/old_ID0200_ID0247_ID0228_CL0627.webp"
       }
     ],
     "CL0695": [
@@ -1117,6 +1130,18 @@
         "fotoAntes": "fotos/looks_old/old_ID0201_ID0255_ID0000_DL0266.webp"
       }
     ],
+    "DL0270": [
+      {
+        "id": "legado-old_ID0201_ID0263_ID0000_DL0270",
+        "editadoEm": "2021-06-28T22:10:29-03:00",
+        "origem": "legado",
+        "pecasAntes": [
+          "ID0201",
+          "ID0263"
+        ],
+        "fotoAntes": "fotos/looks_old/old_ID0201_ID0263_ID0000_DL0270.webp"
+      }
+    ],
     "DL0275": [
       {
         "id": "legado-old_ID0202_ID0248_ID0000_DL0275",
@@ -1859,6 +1884,18 @@
           "ID0256"
         ],
         "fotoAntes": "fotos/looks_old/old_ID0227_ID0256_ID0000_DL0570.webp"
+      }
+    ],
+    "DL0574": [
+      {
+        "id": "legado-old_ID0166_ID0265_ID0000_DL0574",
+        "editadoEm": "2021-09-20T16:23:39-03:00",
+        "origem": "legado",
+        "pecasAntes": [
+          "ID0166",
+          "ID0265"
+        ],
+        "fotoAntes": "fotos/looks_old/old_ID0166_ID0265_ID0000_DL0574.webp"
       }
     ],
     "DL0579": [
