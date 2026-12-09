@@ -477,6 +477,18 @@ function obterDetalhePeca(peca, campo) {
     return (peca.detalhes || []).find(item => String(item.campo || '').toLowerCase() === campo.toLowerCase())?.valor || '';
 }
 
+function obterValorCampoPeca(peca, campo) {
+    if (valorVisivel(peca?.[campo])) return peca[campo];
+
+    // Alguns registros personalizados antigos gravaram campos vazios por cima
+    // da base. Nesses casos, a ficha e a tabela devem continuar mostrando o
+    // valor original do catálogo em vez de "-".
+    const base = app.pecasBase?.[peca?.id];
+    if (valorVisivel(base?.[campo])) return base[campo];
+
+    return '';
+}
+
 function formatarValorCampoFichaPeca(valor, tipo) {
     if (!valorVisivel(valor)) return '';
     if (tipo === 'dataHoraAtualizacao') return formatarDataHoraFicha(valor);
@@ -487,10 +499,19 @@ function formatarValorCampoFichaPeca(valor, tipo) {
 function obterValorCampoFichaPeca(peca, campo, dataAtualizacao) {
     if (campo.tipo === 'dataHoraAtualizacao') return dataAtualizacao || '';
 
-    const detalhes = detalhesParaObjeto(peca?.detalhes);
-    return peca?.[campo.prop]
-        || obterCampoPorNomes(peca, campo.aliases || [])
-        || obterCampoPorNomes(detalhes, campo.aliases || [campo.label])
+    const aliases = campo.aliases || [campo.label];
+    const valorAtual = peca?.[campo.prop]
+        || obterCampoPorNomes(peca, aliases)
+        || obterCampoPorNomes(detalhesParaObjeto(peca?.detalhes), aliases)
+        || '';
+    if (valorVisivel(valorAtual)) return valorAtual;
+
+    const base = app.pecasBase?.[peca?.id];
+    if (!base) return '';
+
+    return base?.[campo.prop]
+        || obterCampoPorNomes(base, aliases)
+        || obterCampoPorNomes(detalhesParaObjeto(base?.detalhes), aliases)
         || '';
 }
 

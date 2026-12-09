@@ -120,7 +120,7 @@ function obterValorFiltroPeca(peca, campo) {
     if (campo === 'modelagem') return obterValorCampoFichaPeca(peca, { label: 'Modelagem', aliases: ['Modelagem'] });
     if (campo === 'info_fotos') return obterInfoFotosPeca(peca);
     if (campo === 'combinacoes') return obterCombinacoesPeca(peca);
-    return peca?.[campo] || '';
+    return obterValorCampoPeca(peca, campo);
 }
 
 function preencherFiltrosHome() {
@@ -329,12 +329,12 @@ function compararValoresTabelaPecas(valorA, valorB) {
 function obterValorOrdenacaoTabelaPeca(peca, campo, ultimoUso) {
     if (campo === 'foto' || campo === 'id') return peca.id;
     if (campo === 'ultimoUso') return ultimoUso[peca.id] || '';
-    if (campo === 'reposicao') return peca.reposicao || obterDetalhePeca(peca, 'Repor') || '';
+    if (campo === 'reposicao') return obterValorCampoPeca(peca, 'reposicao') || obterDetalhePeca(peca, 'Repor') || '';
     if (campo === 'infoFotos') return obterInfoFotosPeca(peca);
     if (campo === 'combinacao') return obterCombinacoesPeca(peca);
     if (campo === 'dataRevisao') return obterDataRevisaoPeca(peca) || '';
     if (campo === 'dataAtualizacao') return obterDataAtualizacaoTabelaPeca(peca) || '';
-    return peca[campo] || '';
+    return obterValorCampoPeca(peca, campo) || '';
 }
 
 function obterInfoFotosPeca(peca) {
@@ -364,6 +364,7 @@ function criarLinhaTabelaPecaFiltrada(peca, ultimoUso) {
     const dataAtualizacao = obterDataAtualizacaoTabelaPeca(peca);
     const infoFotos = obterInfoFotosPeca(peca);
     const combinacoes = obterCombinacoesPeca(peca);
+    const valorCampo = campo => valorTabelaPeca(obterValorCampoPeca(peca, campo));
 
     return `
         <button type="button" class="tabela-pecas-linha" onclick="mostrarDetalhesPeca('${escapeJsString(peca.id)}')">
@@ -372,18 +373,18 @@ function criarLinhaTabelaPecaFiltrada(peca, ultimoUso) {
             </span>
             <span class="tabela-pecas-id"><strong>${escapeHtml(peca.id)}</strong></span>
             <span>${escapeHtml(ultimoUsoTexto)}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.tipo))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.funcao))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.subtipo))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.nivel_aquecimento))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.utilizacao))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.formalidade))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.tendencia))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.local))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.alocacao))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.situacao))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.conservacao))}</span>
-            <span>${escapeHtml(valorTabelaPeca(peca.reposicao || obterDetalhePeca(peca, 'Repor')))}</span>
+            <span>${escapeHtml(valorCampo('tipo'))}</span>
+            <span>${escapeHtml(valorCampo('funcao'))}</span>
+            <span>${escapeHtml(valorCampo('subtipo'))}</span>
+            <span>${escapeHtml(valorCampo('nivel_aquecimento'))}</span>
+            <span>${escapeHtml(valorCampo('utilizacao'))}</span>
+            <span>${escapeHtml(valorCampo('formalidade'))}</span>
+            <span>${escapeHtml(valorCampo('tendencia'))}</span>
+            <span>${escapeHtml(valorCampo('local'))}</span>
+            <span>${escapeHtml(valorCampo('alocacao'))}</span>
+            <span>${escapeHtml(valorCampo('situacao'))}</span>
+            <span>${escapeHtml(valorCampo('conservacao'))}</span>
+            <span>${escapeHtml(valorTabelaPeca(obterValorCampoPeca(peca, 'reposicao') || obterDetalhePeca(peca, 'Repor')))}</span>
             <span class="tabela-pecas-info">${escapeHtml(valorTabelaPeca(infoFotos))}</span>
             <span>${escapeHtml(valorTabelaPeca(combinacoes))}</span>
             <span>${escapeHtml(dataRevisao ? formatarDataBR(dataRevisao) : '-')}</span>

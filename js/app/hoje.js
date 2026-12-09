@@ -788,7 +788,7 @@ function mostrarFormularioPeca(id) {
                     <span>${label}${obrigatorio ? ' *' : ''}</span>
                     ${tipoEdicao === 'detalhe'
                         ? criarCampoDetalhePeca(campo, valor ?? obterValorDetalheEdicaoPeca(peca, { campo, label, prop, aliases }), tipo)
-                        : criarCampoListaPeca(campo, label, peca[campo] || '', Boolean(obrigatorio))}
+                        : criarCampoListaPeca(campo, label, obterValorCampoPeca(peca, campo), Boolean(obrigatorio))}
                 </label>
             `).join('')}
             <label class="campo-edicao-peca campo-edicao-peca-largo">

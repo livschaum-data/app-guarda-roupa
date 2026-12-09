@@ -743,9 +743,18 @@ function obterDetalhePorAliases(detalhes, aliases) {
 }
 
 function obterValorCampoImportadoPeca(peca, definicao) {
-    return peca?.[definicao.prop]
+    const valorAtual = peca?.[definicao.prop]
         || obterCampoPorNomes(peca, definicao.aliases)
         || obterCampoPorNomes(detalhesParaObjeto(peca?.detalhes), definicao.aliases)
+        || '';
+    if (valorVisivel(valorAtual)) return valorAtual;
+
+    const base = app.pecasBase?.[peca?.id];
+    if (!base) return '';
+
+    return base?.[definicao.prop]
+        || obterCampoPorNomes(base, definicao.aliases)
+        || obterCampoPorNomes(detalhesParaObjeto(base?.detalhes), definicao.aliases)
         || '';
 }
 
@@ -852,6 +861,10 @@ function compactarMapaPecasPersonalizadas(pecasPersonalizadas = {}) {
         }));
 }
 
+function restaurarCamposVaziosDaBasePeca(peca, pecaBase) {
+    return AppUtils.restaurarCamposVazios(peca, pecaBase, CAMPOS_PECA_PERSONALIZADA);
+}
+
 function aplicarPecasPersonalizadas() {
     const pecasBase = Object.keys(app.pecasBase || {}).length
         ? { ...app.pecasBase }
@@ -862,7 +875,10 @@ function aplicarPecasPersonalizadas() {
     app.pecasBase = pecasBase;
 
     Object.entries(app.pecasPersonalizadas || {}).forEach(([id, pecaPersonalizada]) => {
-        personalizadas[id] = mesclarPecaPersonalizadaComBase(pecasBase[id], pecaPersonalizada);
+        personalizadas[id] = restaurarCamposVaziosDaBasePeca(
+            mesclarPecaPersonalizadaComBase(pecasBase[id], pecaPersonalizada),
+            pecasBase[id]
+        );
         personalizadasCompactas[id] = compactarPecaPersonalizada(personalizadas[id], pecasBase[id]);
     });
 

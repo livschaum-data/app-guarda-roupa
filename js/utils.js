@@ -66,6 +66,15 @@
             .toLowerCase();
     }
 
+    function restaurarCamposVazios(atual = {}, base = {}, campos = []) {
+        campos.forEach(campo => {
+            if (!valorVisivel(atual?.[campo]) && valorVisivel(base?.[campo])) {
+                atual[campo] = base[campo];
+            }
+        });
+        return atual;
+    }
+
     function mesclarMapaPorMaisRecente(local = {}, nuvem = {}, obterTimestamp) {
         const resultado = { ...(local || {}) };
         Object.entries(nuvem || {}).forEach(([id, itemNuvem]) => {
@@ -83,6 +92,7 @@
         valorVisivel,
         corrigirTextoMojibake,
         normalizarTexto,
+        restaurarCamposVazios,
         mesclarMapaPorMaisRecente,
     };
 });

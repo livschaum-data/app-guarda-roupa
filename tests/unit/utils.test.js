@@ -39,6 +39,18 @@ test('valorVisivel ignora vazio e a sigla NA', () => {
     assert.ok(!utils.valorVisivel('NA'));
 });
 
+test('restaurarCamposVazios recupera valores da base sem sobrescrever os preenchidos', () => {
+    const atual = { id: 'ID1', alocacao: '', tipo: 'blusa', formalidade: 'na' };
+    const base = { id: 'ID1', alocacao: 'alocada', tipo: 'vestido', formalidade: 'na', local: 'BASE' };
+
+    utils.restaurarCamposVazios(atual, base, ['alocacao', 'tipo', 'formalidade', 'local']);
+
+    assert.equal(atual.alocacao, 'alocada');
+    assert.equal(atual.tipo, 'blusa');
+    assert.equal(atual.formalidade, 'na');
+    assert.equal(atual.local, 'BASE');
+});
+
 test('mesclarMapaPorMaisRecente preserva o item mais novo', () => {
     const local = { A: { id: 'A', ts: 10 }, B: { id: 'B', ts: 30 } };
     const nuvem = { A: { id: 'A', ts: 20 }, C: { id: 'C', ts: 5 } };
