@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- CSP: bloqueia scripts/estilos de origens desconhecidas. 'unsafe-inline'
+         ainda e necessario por causa dos handlers onclick/onchange existentes. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://iwdjnmuubndltriumzxn.supabase.co wss://iwdjnmuubndltriumzxn.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="description" content="App de Guarda-roupa - Gerencie suas roupas e looks">
     <meta name="theme-color" content="#6c63ff">
     
@@ -27,7 +30,12 @@
     </script>
     <link rel="preload" href="dados_guarda_roupa.json" as="fetch" crossorigin="anonymous">
     <link rel="preload" href="fotos/home-illustration.jpg" as="image">
-        <link rel="stylesheet" href="css/style.css?v=20261205-fotos-contexto">
+    <!-- CSS dividido por dominio; a ordem preserva a cascata original. -->
+    <link rel="stylesheet" href="css/base.css?v=20261207-melhorias">
+    <link rel="stylesheet" href="css/componentes.css?v=20261207-melhorias">
+    <link rel="stylesheet" href="css/paginas.css?v=20261207-melhorias">
+    <link rel="stylesheet" href="css/temas.css?v=20261207-melhorias">
+    <link rel="stylesheet" href="css/ajustes.css?v=20261207-melhorias">
 </head>
 <body>
     <div id="app">
@@ -970,10 +978,24 @@
     </div>
 
     <!-- ==================== SCRIPTS ====================
-         A ordem importa! CSS deve carregar antes, depois o app.js -->
+         A ordem importa! CSS carrega antes e os modulos classicos de
+         js/app/ compartilham o escopo global na ordem listada abaixo. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js?v=20260624-config-supabase"></script>
-    <script src="js/app.js?v=20261207-legado-4"></script>
+    <script src="js/utils.js?v=20261207-melhorias"></script>
+    <script src="js/storage.js?v=20261207-melhorias"></script>
+    <!-- Modulos classicos: a ordem importa e o escopo global e compartilhado. -->
+    <script src="js/app/core.js?v=20261207-melhorias"></script>
+    <script src="js/app/dados.js?v=20261207-melhorias"></script>
+    <script src="js/app/supabase.js?v=20261207-melhorias"></script>
+    <script src="js/app/importacao.js?v=20261207-melhorias"></script>
+    <script src="js/app/pecas.js?v=20261207-melhorias"></script>
+    <script src="js/app/hoje.js?v=20261207-melhorias"></script>
+    <script src="js/app/looks.js?v=20261207-melhorias"></script>
+    <script src="js/app/ocasioes.js?v=20261207-melhorias"></script>
+    <script src="js/app/historico.js?v=20261207-melhorias"></script>
+    <script src="js/app/fotos.js?v=20261207-melhorias"></script>
+    <script src="js/app/init.js?v=20261207-melhorias"></script>
 </body>
 </html>
 

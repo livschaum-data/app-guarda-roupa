@@ -1,5 +1,7 @@
 # 🎓 Roadmap de Aprendizado - App de Guarda-roupa
 
+> **Nota (07/12/2026):** o `js/app.js` foi dividido em `js/app/` e o `css/style.css` em `css/base.css`, `componentes.css`, etc. Este guia mantém os nomes antigos; veja o `README.md` para a estrutura atual.
+
 ## 🎯 Objetivo Final
 Você vai ter uma **app profissional, funcional e customizada** que pode usar no celular, compartilhar com amigas, ou até colocar na internet.
 

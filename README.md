@@ -1,6 +1,6 @@
 # 👗 Aplicação de Guarda-roupa Inteligente
 
-Uma app web para gerenciar seu guarda-roupa, registrar usos diários, criar looks favoritos e acompanhar histórico - **100% offline e sem dependências externas**.
+Uma app web para gerenciar seu guarda-roupa, registrar usos diários, criar looks favoritos e acompanhar histórico - com **catálogo local**, armazenamento versionado no navegador e **sincronização opcional com Supabase**.
 
 ---
 
@@ -14,9 +14,27 @@ meu-guarda-roupa/
 ├── manifest.json
 ├── dados_guarda_roupa.json
 ├── css/
-│   └── style.css
+│   ├── base.css
+│   ├── componentes.css
+│   ├── paginas.css
+│   ├── temas.css
+│   └── ajustes.css
 ├── js/
-│   └── app.js
+│   ├── utils.js
+│   ├── storage.js
+│   └── app/
+│       ├── core.js
+│       ├── dados.js
+│       ├── supabase.js
+│       ├── importacao.js
+│       ├── pecas.js
+│       ├── hoje.js
+│       ├── looks.js
+│       ├── ocasioes.js
+│       ├── historico.js
+│       ├── fotos.js
+│       └── init.js
+├── tests/
 └── fotos/
     ├── ID0001.jpg
     ├── ID0002.jpg
@@ -68,8 +86,10 @@ Pronto! Sua app está rodando! 🚀
 
 ### Arquivos Principais:
 - **`index.html`** - Estrutura da página (com comentários)
-- **`css/style.css`** - Design responsivo (com comentários)
-- **`js/app.js`** - Lógica da app (com comentários)
+- **`css/`** - Estilos divididos por domínio (`base`, `componentes`, `paginas`, `temas`, `ajustes`)
+- **`js/app/`** - Lógica dividida por domínio (`core`, `dados`, `supabase`, `pecas`, `looks`, `historico` etc.)
+- **`js/storage.js`** - Armazenamento versionado (`localStorage` + snapshot no IndexedDB)
+- **`js/utils.js`** - Funções puras compartilhadas e testáveis
 
 ### Dados:
 - **`dados_guarda_roupa.json`** - Peças e looks extraídos do Excel
@@ -86,8 +106,21 @@ Pronto! Sua app está rodando! 🚀
 - **Fetch API** - Carregamento de dados
 - **PWA Manifest** - Funcionalidade de app instalável
 
-### Sem dependências externas!
-Nenhuma biblioteca ou framework - código puro e leve.
+### Sem dependências externas no app!
+Nenhuma biblioteca ou framework no código do app - apenas JavaScript puro.
+
+### Qualidade e testes
+O projeto tem ferramentas de desenvolvimento (não entram no app publicado):
+
+```bash
+npm install
+npm run lint        # ESLint
+npm run test:unit   # testes de utils e armazenamento
+npm run test:smoke  # abre o app no Chrome headless e verifica a renderização
+npm test            # lint + testes
+```
+
+O CI em `.github/workflows/ci.yml` roda esses comandos a cada push/PR.
 
 ---
 
@@ -119,7 +152,7 @@ Nenhuma biblioteca ou framework - código puro e leve.
 ## 🎨 Customização
 
 ### Mudar Cores:
-Edite `css/style.css`:
+Edite `css/base.css`:
 ```css
 :root {
     --cor-primaria: #6c63ff;  /* Mude aqui */
@@ -129,7 +162,7 @@ Edite `css/style.css`:
 ```
 
 ### Mudar Ocasiões:
-Edite `js/app.js`:
+Edite `js/app/core.js`:
 ```javascript
 ocasioes: ['Trabalho', 'Casual', 'Festa', 'Treino', 'Casa', 'Sair'],
 // Mude para suas ocasiões
@@ -162,13 +195,14 @@ As fotos devem ser nomeadas como:
 
 ## 💾 Dados e Privacidade
 
-- **Dados não saem do seu celular** - Tudo em localStorage
-- **100% offline** - Funciona sem internet (após primeira carga)
-- **Ninguém tem acesso** - Nem você em outro dispositivo
-- **Fácil backup** - Exporte localStorage como JSON
+- **Catálogo base** - Vem de `dados_guarda_roupa.json`, não do Supabase
+- **Dados do usuário** - Histórico, looks, peças editadas e fotos ficam no navegador (`localStorage` + snapshot no `IndexedDB`)
+- **Nuvem opcional** - Se você conectar, esses dados também são sincronizados com o Supabase
+- **Offline** - A leitura local funciona sem internet, mas a primeira carga e a sincronização exigem conexão (ainda não há service worker)
+- **Migrações** - Os dados locais têm versão de schema e são migrados automaticamente
 
 ### Exportar dados:
-No DevTools → Application → Local Storage → Copie os valores
+No DevTools → Application → Local Storage → Copie os valores principais
 
 ---
 
@@ -253,13 +287,13 @@ Se você quer **entender o código**:
    - Leia os comentários
    - Entenda a estrutura HTML
 
-3. **Depois**: Abra `css/style.css`
+3. **Depois**: Abra `css/base.css` e `css/componentes.css`
    - Veja como o design é organizado
    - Entenda Flexbox e Grid
 
-4. **Depois**: Abra `js/app.js`
+4. **Depois**: Abra `js/app/core.js` e os demais arquivos de `js/app/`
    - Leia os comentários
-   - Entenda a lógica JavaScript
+   - Entenda a divisão por domínio da lógica JavaScript
 
 5. **Finalmente**: `01_GUIA_PRATICO.md`
    - Implemente suas customizações

@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const utils = require('../../js/utils.js');
+
+test('escapeHtml neutraliza os caracteres que quebram HTML', () => {
+    assert.equal(
+        utils.escapeHtml(`<a href="x">'&`),
+        '&lt;a href=&quot;x&quot;&gt;&#039;&amp;'
+    );
+    assert.equal(utils.escapeHtml(null), '');
+    assert.equal(utils.escapeHtml(undefined), '');
+});
+
+test('escapeJsString protege valores usados em onclick', () => {
+    assert.equal(
+        utils.escapeJsString(`O'Reilly "x" & <b>\\`),
+        'O\\\'Reilly &quot;x&quot; &amp; &lt;b&gt;\\\\'
+    );
+    assert.equal(utils.escapeJsString(null), '');
+});
+
+test('normalizarTexto remove acentos, pontuacao e caixa', () => {
+    assert.equal(utils.normalizarTexto('  Blusa de Alça  '), 'blusadealca');
+    assert.equal(utils.normalizarTexto('ID0292'), 'id0292');
+    assert.equal(utils.normalizarTexto(null), '');
+});
+
+test('corrigirTextoMojibake recupera texto em UTF-8 mal interpretado', () => {
+    assert.equal(utils.corrigirTextoMojibake('HistÃ³rico'), 'Histórico');
+    assert.equal(utils.corrigirTextoMojibake('Normal'), 'Normal');
+});
+
+test('valorVisivel ignora vazio e a sigla NA', () => {
+    assert.ok(utils.valorVisivel('Trabalho'));
+    assert.ok(!utils.valorVisivel(''));
+    assert.ok(!utils.valorVisivel('  '));
+    assert.ok(!utils.valorVisivel('na'));
+    assert.ok(!utils.valorVisivel('NA'));
+});
+
+test('mesclarMapaPorMaisRecente preserva o item mais novo', () => {
+    const local = { A: { id: 'A', ts: 10 }, B: { id: 'B', ts: 30 } };
+    const nuvem = { A: { id: 'A', ts: 20 }, C: { id: 'C', ts: 5 } };
+    const resultado = utils.mesclarMapaPorMaisRecente(local, nuvem, item => item.ts);
+
+    assert.equal(resultado.A.ts, 20);
+    assert.equal(resultado.B.ts, 30);
+    assert.equal(resultado.C.ts, 5);
+    assert.equal(local.A.ts, 10, 'nao deve mutar o mapa local');
+});

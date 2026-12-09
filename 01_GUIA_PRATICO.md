@@ -1,5 +1,7 @@
 # 📱 Guia de Implementação - Passo a Passo Prático
 
+> **Nota (07/12/2026):** o `js/app.js` foi dividido em `js/app/` e o `css/style.css` em `css/base.css`, `componentes.css`, etc. Este guia mantém os nomes antigos; veja o `README.md` para a estrutura atual.
+
 ## ✅ Checklist: O que você tem?
 
 Você já tem:

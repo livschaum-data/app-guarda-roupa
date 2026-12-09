@@ -1,0 +1,720 @@
+/* ==================== BASE ====================
+   Parte do antigo css/style.css. A ordem de carregamento no
+   index.html preserva a cascata original. */
+
+/* ==================== CORES E VARIÁVEIS ====================
+   Aqui definimos as cores principais da app.
+   Usar variáveis (--nome) facilita mudar cores em um lugar só.
+   Customize aqui com suas cores preferidas! */
+
+:root {
+    --cor-primaria: #7c3aed;      /* Roxo moderno */
+    --cor-secundaria: #ec4899;    /* Rosa vibrante */
+    --cor-sucesso: #10b981;       /* Verde moderno */
+    --cor-alerta: #f87171;        /* Vermelho suave */
+    --cor-fundo: #f9fafb;         /* Cinza bem claro */
+    --cor-fundo-card: #ffffff;    /* Branco puro */
+    --cor-borda: #e5e7eb;         /* Cinza elegante */
+    --cor-texto: #1f2937;         /* Preto elegante */
+    --cor-texto-cinza: #6b7280;   /* Cinza para textos secundários */
+    --radius: 16px;               /* Arredondamento maior */
+    --sombra: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04); /* Sombra mais suave */
+    --sombra-forte: 0 10px 25px rgba(0,0,0,0.1);
+    --transicao: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==================== RESET E PADRÕES ====================
+   Remove estilos padrão do navegador para começar limpo */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box; /* Importante: inclui padding/border na largura */
+}
+
+html, body {
+    width: 100%;
+    min-height: 100%;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: var(--cor-fundo);
+    color: var(--cor-texto);
+    line-height: 1.6;
+    letter-spacing: -0.02em;
+}
+
+/* ==================== CONTAINER PRINCIPAL ====================
+   A app toda fica dentro de #app */
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* ==================== NAVEGAÇÃO (NAVBAR) ====================
+   Barra de botões que fica sempre no topo ou embaixo */
+
+.navbar {
+    display: flex;
+    justify-content: space-around;
+    background-color: var(--cor-fundo-card);
+    border-bottom: 1px solid var(--cor-borda);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--sombra);
+}
+
+.nav-btn {
+    flex: 1;
+    padding: 14px 16px;
+    border: none;
+    background: transparent;
+    color: var(--cor-texto-cinza);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transicao);
+    border-bottom: 2px solid transparent;
+    letter-spacing: 0.3px;
+}
+
+.nav-btn:hover {
+    color: var(--cor-primaria);
+    background-color: rgba(124, 58, 237, 0.04);
+}
+
+.nav-btn.active {
+    border-bottom-color: var(--cor-primaria);
+    color: var(--cor-primaria);
+    background-color: rgba(124, 58, 237, 0.08);
+    font-weight: 600;
+}
+
+/* ==================== PÁGINAS ====================
+   Cada página é um div que mostramos/escondemos */
+
+.pagina {
+    flex: 1;
+    overflow-y: visible;
+    padding-bottom: 20px; /* Espaço no final */
+}
+
+/* ==================== HEADER (Título da página) ====================
+   Toda página começa com um header */
+
+.home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 340px);
+    align-items: center;
+    gap: 28px;
+    background: linear-gradient(135deg, #111827, var(--cor-primaria));
+    color: white;
+    padding: 34px 24px;
+    overflow: hidden;
+}
+
+.home-hero h1 {
+    max-width: 720px;
+    margin: 8px 0 12px;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.home-hero p {
+    max-width: 680px;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 16px;
+}
+
+.home-hero-imagem {
+    justify-self: center;
+    width: min(100%, 320px);
+    max-height: 380px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+}
+
+.home-kicker {
+    display: inline-block;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.home-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    padding: 20px;
+}
+
+.home-link-card {
+    display: grid;
+    gap: 8px;
+    min-height: 150px;
+    padding: 22px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 8px;
+    background: var(--cor-fundo-card);
+    color: var(--cor-texto);
+    text-decoration: none;
+    box-shadow: var(--sombra);
+    transition: var(--transicao);
+}
+
+.home-link-card:hover,
+.home-link-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--cor-primaria);
+    box-shadow: var(--sombra-forte);
+    outline: none;
+}
+
+.home-link-card strong {
+    font-size: 20px;
+    line-height: 1.2;
+}
+
+.home-link-card small {
+    color: var(--cor-texto-cinza);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.home-link-icon {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(124, 58, 237, 0.12);
+    color: var(--cor-primaria);
+    font-weight: 800;
+}
+
+.header {
+    background: linear-gradient(135deg, var(--cor-primaria), var(--cor-secundaria));
+    color: white;
+    padding: 32px 24px;
+    margin-bottom: 0;
+    border-radius: 0;
+}
+
+.header h1 {
+    margin-bottom: 8px;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.header p {
+    font-size: 15px;
+    opacity: 0.95;
+    font-weight: 400;
+    margin-bottom: 16px;
+}
+
+.header input[type="text"] {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    margin-top: 0;
+    font-size: 15px;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--cor-texto);
+    transition: var(--transicao);
+}
+
+.header input[type="text"]::placeholder {
+    color: var(--cor-texto-cinza);
+}
+
+.header input[type="text"]:focus {
+    outline: none;
+    background: white !important;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+}
+
+/* ==================== SEÇÕES (agrupamentos de conteúdo) ====================
+   Usamos .secao para dividir o conteúdo */
+
+.secao {
+    background: var(--cor-fundo-card);
+    margin: 20px;
+    padding: 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--sombra);
+    transition: var(--transicao);
+}
+
+.secao:hover {
+    box-shadow: var(--sombra-forte);
+}
+
+.secao h3 {
+    margin-bottom: 20px;
+    color: var(--cor-primaria);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+}
+
+.secao label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.secao input,
+.secao select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 10px;
+    font-size: 15px;
+    margin-bottom: 12px;
+    background: var(--cor-fundo-card);
+    color: var(--cor-texto);
+    transition: var(--transicao);
+    font-family: inherit;
+}
+
+.secao input:hover,
+.secao select:hover {
+    border-color: var(--cor-primaria);
+    background: var(--cor-fundo-card);
+}
+
+.secao input:focus,
+.secao select:focus {
+    outline: none;
+    border-color: var(--cor-primaria);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.08);
+    background: white;
+}
+
+.texto-ajuda {
+    margin: 8px 0 0;
+    color: var(--cor-texto-cinza);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.texto-ajuda.sucesso {
+    color: var(--cor-sucesso);
+    font-weight: 600;
+}
+
+.texto-ajuda.erro {
+    color: var(--cor-perigo);
+    font-weight: 600;
+}
+
+.secao label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--cor-texto);
+    letter-spacing: 0.3px;
+}
+
+/* ==================== FILTROS ====================
+   Botões pequenos para filtrar conteúdo */
+
+.filtros {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 16px 20px;
+    background: var(--cor-fundo-card);
+    border-bottom: 1px solid var(--cor-borda);
+}
+
+/* Filtros suspensos (Home page) */
+.filtros-home {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--cor-fundo-card);
+    border-bottom: 1px solid var(--cor-borda);
+    position: relative;
+    overflow: visible;
+}
+
+.filtros-home select {
+    padding: 10px 12px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 10px;
+    background: white;
+    color: var(--cor-texto);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transicao);
+    font-family: inherit;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 20px;
+    padding-right: 32px;
+}
+
+.filtros-home select:hover {
+    border-color: var(--cor-primaria);
+    background-color: rgba(124, 58, 237, 0.04);
+}
+
+.filtros-home select:focus {
+    outline: none;
+    border-color: var(--cor-primaria);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.08);
+}
+
+.filtro-pecas-looks {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--cor-texto);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.filtro-pecas-looks input {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 13px;
+    border: 1px solid #d8dce3;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--cor-texto);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.filtro-pecas-looks input:focus {
+    outline: none;
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+}
+
+.filtro-pecas-looks small {
+    color: var(--cor-texto-cinza);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.filtros-home select[multiple] {
+    min-height: 118px;
+    padding-right: 12px;
+    background-image: none;
+    overflow-y: auto;
+}
+
+.filtros-home select[multiple] option {
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+.filtro-multiplo {
+    position: relative;
+}
+
+.filtro-multiplo-toggle {
+    width: 100%;
+    min-height: 40px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border: 1px solid #d8dce3;
+    border-radius: 999px;
+    background: white !important;
+    color: var(--cor-texto);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transicao);
+}
+
+.filtro-multiplo.aberto .filtro-multiplo-toggle,
+.filtro-multiplo.tem-selecao .filtro-multiplo-toggle,
+.filtro-multiplo-toggle:hover {
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+}
+
+.filtro-multiplo.tem-selecao .filtro-multiplo-toggle {
+    background: #eff6ff !important;
+}
+
+.filtro-multiplo-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filtro-multiplo-contador {
+    min-width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #1a73e8;
+    color: white;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.filtro-multiplo-contador:empty {
+    display: none;
+}
+
+.filtro-multiplo-seta {
+    color: var(--cor-texto-cinza);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.filtro-multiplo.aberto .filtro-multiplo-seta {
+    transform: rotate(180deg);
+}
+
+.filtro-multiplo-opcoes {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 50;
+    width: min(420px, max(100%, 280px));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 14px;
+    border: 1px solid #d8dce3;
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 18px 40px rgba(31, 41, 55, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.filtro-multiplo-cabecalho {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.filtro-multiplo-cabecalho strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cor-texto);
+}
+
+.filtro-selecionar-todos {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--cor-borda);
+    color: var(--cor-texto);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.filtro-selecionar-todos input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--cor-primaria);
+    cursor: pointer;
+}
+
+.filtro-multiplo-fechar {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 24px 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #f3f4f6;
+    color: #4b5563;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.filtro-multiplo-fechar:hover {
+    background: #e5e7eb;
+    color: #111827;
+}
+
+.filtro-multiplo.aberto .filtro-multiplo-opcoes {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.filtro-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 5px 11px 5px 7px;
+    border: 1px solid #dfe3ea;
+    border-radius: 999px;
+    background: white;
+    color: var(--cor-texto);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(31, 41, 55, 0.08);
+    transition: var(--transicao);
+}
+
+.filtro-chip:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+}
+
+.filtro-chip input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.filtro-chip-marcador {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border: 1.5px solid #d8dce3;
+    border-radius: 50%;
+    background: white;
+}
+
+.filtro-chip-marcador::after {
+    content: "";
+    width: 8px;
+    height: 4px;
+    border-left: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(-45deg) translateY(-1px);
+    opacity: 0;
+}
+
+.filtro-chip.selecionado,
+.filtro-chip:has(input:checked) {
+    border-color: #1a73e8;
+    background: #eff6ff;
+    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.14);
+}
+
+.filtro-chip.selecionado .filtro-chip-marcador,
+.filtro-chip:has(input:checked) .filtro-chip-marcador {
+    border-color: #1a73e8;
+    background: #1a73e8;
+}
+
+.filtro-chip.selecionado .filtro-chip-marcador::after,
+.filtro-chip:has(input:checked) .filtro-chip-marcador::after {
+    opacity: 1;
+}
+
+.filtros-home > button {
+    padding: 9px 14px;
+    border: 1px solid var(--cor-sucesso);
+    border-radius: 10px;
+    background: var(--cor-sucesso);
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transicao);
+    font-family: inherit;
+}
+
+.filtros-home > button:hover {
+    background-color: #059669;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+    transform: translateY(-2px);
+}
+
+#filtros-secundarios-home {
+    padding: 0 15px 15px 15px;
+    background: var(--cor-fundo-card);
+}
+
+#filtros-secundarios-home > label {
+    display: block;
+    margin-top: 12px;
+    margin-bottom: 8px;
+    font-size: 0.9em;
+    color: #666;
+    font-weight: 600;
+}
+
+#filtros-secundarios-home > div {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.filtro-btn {
+    padding: 8px 16px;
+    border: 2px solid var(--cor-borda);
+    background: white;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.filtro-btn:hover {
+    border-color: var(--cor-primaria);
+}
+
+.filtro-btn.ativo {
+    background: var(--cor-primaria);
+    color: white;
+    border-color: var(--cor-primaria);
+}
+

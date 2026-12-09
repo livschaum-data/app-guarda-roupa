@@ -1,5 +1,7 @@
 # 👗 Aplicação de Guarda-roupa - Guia Educativo Completo
 
+> **Nota (07/12/2026):** o `js/app.js` foi dividido em `js/app/` e o `css/style.css` em `css/base.css`, `componentes.css`, etc. Este guia mantém os nomes antigos; veja o `README.md` para a estrutura atual.
+
 ## 📋 Índice
 1. [Visão Geral](#visão-geral)
 2. [Estrutura de Pastas](#estrutura-de-pastas)
