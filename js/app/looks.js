@@ -862,6 +862,13 @@ function criarCamposLookHtml(look) {
         ['Nível aquecimento peças', formatarListaCampoLook(lookAtual.aquecimentos), 'ficha-grupo-laranja'],
     ];
 
+    const usosLook = contarUsosLook(lookAtual.id);
+    const totalUsosLook = Number(usosLook.total || 0);
+    campos.splice(2, 0,
+        ['Último uso', usosLook.ultimo ? formatarDataBR(usosLook.ultimo) : '-', 'ficha-grupo-azul'],
+        ['Total de usos', `${totalUsosLook} ${totalUsosLook === 1 ? 'uso' : 'usos'}`, 'ficha-grupo-azul']
+    );
+
     return campos
         .map(([label, valor, classe]) => criarCampoFichaHtml(label, valorVisivel(valor) ? valor : '-', classe))
         .join('');

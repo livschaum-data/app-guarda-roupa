@@ -120,6 +120,17 @@
         return numero === null ? '' : FORMATADOR_MOEDA_BRL.format(numero);
     }
 
+    function contarUsosPorPeca(registros = []) {
+        const contagem = {};
+        (registros || []).forEach(registro => {
+            [...new Set(registro?.pecas || [])].forEach(id => {
+                if (!id) return;
+                contagem[id] = (contagem[id] || 0) + 1;
+            });
+        });
+        return contagem;
+    }
+
     function restaurarCamposVazios(atual = {}, base = {}, campos = []) {
         campos.forEach(campo => {
             if (!valorVisivel(atual?.[campo]) && valorVisivel(base?.[campo])) {
@@ -148,6 +159,7 @@
         normalizarTexto,
         converterNumeroMoeda,
         formatarMoeda,
+        contarUsosPorPeca,
         restaurarCamposVazios,
         mesclarMapaPorMaisRecente,
     };

@@ -212,6 +212,10 @@ function obterUltimoUsoPorPeca() {
     return ultimoUso;
 }
 
+function obterTotalUsosPorPeca() {
+    return AppUtils.contarUsosPorPeca(obterRegistrosUso(app.historico));
+}
+
 function diferencaDias(dataInicio, dataFim) {
     const inicio = new Date(dataInicio.getFullYear(), dataInicio.getMonth(), dataInicio.getDate());
     const fim = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate());

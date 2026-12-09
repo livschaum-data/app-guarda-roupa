@@ -52,6 +52,18 @@ test('formatarMoeda converte numeros e textos para BRL', () => {
     assert.equal(formatar('nao e numero'), '');
 });
 
+test('contarUsosPorPeca conta cada peca uma vez por registro', () => {
+    const registros = [
+        { pecas: ['ID1', 'ID2', 'ID1'] },
+        { pecas: ['ID1'] },
+        { pecas: ['ID2', 'ID3'] },
+        { pecas: [] },
+    ];
+
+    assert.deepEqual(utils.contarUsosPorPeca(registros), { ID1: 2, ID2: 2, ID3: 1 });
+    assert.deepEqual(utils.contarUsosPorPeca([]), {});
+});
+
 test('restaurarCamposVazios recupera valores da base sem sobrescrever os preenchidos', () => {
     const atual = { id: 'ID1', alocacao: '', tipo: 'blusa', formalidade: 'na' };
     const base = { id: 'ID1', alocacao: 'alocada', tipo: 'vestido', formalidade: 'na', local: 'BASE' };

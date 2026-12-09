@@ -600,6 +600,13 @@ function criarCamposPecaHtml(peca, compacto = false, dataAtualizacao = obterData
         });
     });
 
+    const ultimoUsoPeca = obterUltimoUsoPorPeca()[peca.id];
+    const totalUsosPeca = obterTotalUsosPorPeca()[peca.id] || 0;
+    camposOrdenados.push(
+        ['Último uso', ultimoUsoPeca ? formatarDataBR(formatarDataInput(ultimoUsoPeca)) : '-', 'ficha-grupo-azul'],
+        ['Total de usos', `${totalUsosPeca} ${totalUsosPeca === 1 ? 'uso' : 'usos'}`, 'ficha-grupo-azul']
+    );
+
     const extras = (peca.detalhes || [])
         .filter(item => valorVisivel(item?.campo) || valorVisivel(item?.valor))
         .filter(item => !camposUsados.has(normalizarTexto(item?.campo)))
