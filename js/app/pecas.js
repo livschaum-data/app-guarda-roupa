@@ -833,7 +833,7 @@ function criarFiltroPecaLookExistente(looks, indice) {
     const textoSelecionado = selecionado || 'Todas';
 
     return `
-        <details class="looks-peca-filtro">
+        <details class="looks-peca-filtro" ontoggle="rolarOpcoesFiltroPeca(this)">
             <summary>
                 <span>${rotulo}</span>
                 <strong>${escapeHtml(textoSelecionado)}</strong>
@@ -846,6 +846,21 @@ function criarFiltroPecaLookExistente(looks, indice) {
             </div>
         </details>
     `;
+}
+
+function rolarOpcoesFiltroPeca(details) {
+    if (!details?.open) return;
+
+    const opcoes = details.querySelector('.looks-peca-opcoes');
+    const ativo = opcoes?.querySelector('button.ativo');
+    if (!opcoes || !ativo) return;
+
+    const limite = opcoes.scrollHeight - opcoes.clientHeight;
+    if (limite <= 0) return;
+
+    const topoAtivo = ativo.getBoundingClientRect().top - opcoes.getBoundingClientRect().top + opcoes.scrollTop;
+    const contextoAcima = ativo.offsetHeight;
+    opcoes.scrollTop = Math.min(limite, Math.max(0, topoAtivo - contextoAcima));
 }
 
 function obterOpcoesPecaPorPosicaoLooks(looks, indice) {
