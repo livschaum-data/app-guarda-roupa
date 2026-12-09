@@ -763,7 +763,12 @@ function renderFichaOcasiao(codigosSelecionados, looks) {
 
     if (!podeEditar) {
         app.editandoOcasiao = false;
-        container.innerHTML = '<p class="texto-ajuda">Selecione uma única ocasião para ver e editar a ficha.</p>';
+        container.innerHTML = `
+            <div class="ocasioes-ficha-vazia">
+                <span class="ocasioes-ficha-vazia-icone" aria-hidden="true">✦</span>
+                <p class="texto-ajuda">Selecione uma única ocasião para ver e editar a ficha.</p>
+            </div>
+        `;
         return;
     }
 

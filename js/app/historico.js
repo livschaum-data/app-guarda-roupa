@@ -36,7 +36,8 @@ function renderCalendarioHistorico(inicioSelecionado = null, fimSelecionado = nu
     const registrosPorDia = agruparRegistrosPorDia(obterRegistrosHistoricoAtivos(app.historico));
     const nomesDias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-    label.textContent = primeiroDia.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    const mesLabel = primeiroDia.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    label.textContent = mesLabel.charAt(0).toUpperCase() + mesLabel.slice(1);
     container.innerHTML = nomesDias.map(dia => `<div class="calendario-dia-semana">${dia}</div>`).join('');
 
     for (let i = 0; i < inicioSemana; i++) {
@@ -115,7 +116,7 @@ function renderPecasSemUso() {
         });
 
     if (pecas.length === 0) {
-        container.innerHTML = '<p style="text-align: center; color: #999;">Nenhuma peça encontrada para esses filtros.</p>';
+        container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-cinza);">Nenhuma peça encontrada para esses filtros.</p>';
         return;
     }
 
@@ -513,7 +514,7 @@ function renderTabelaPecasMaisUsadas(registrosPeriodo) {
     if (!container) return;
 
     if (sortidos.length === 0) {
-        container.innerHTML = '<p style="text-align: center; color: #999;">Nenhum uso encontrado neste período.</p>';
+        container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-cinza);">Nenhum uso encontrado neste período.</p>';
         return;
     }
 
@@ -549,7 +550,7 @@ function renderDetalheHistorico(registrosPeriodo) {
     if (!container) return;
 
     if (registrosPeriodo.length === 0) {
-        container.innerHTML = '<p style="text-align: center; color: #999;">Nenhum registro encontrado para esse período.</p>';
+        container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-cinza);">Nenhum registro encontrado para esse período.</p>';
         return;
     }
 

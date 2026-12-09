@@ -698,13 +698,46 @@ function renderLooks(looks) {
     app.mapaUsosLooksAtual = calcularMapaUsosLooks();
     app.looksEmExibicao = looks;
     app.limiteLooksExibidos = 0;
+    atualizarResumoFiltrosLooks(looks);
 
     if (looks.length === 0) {
-        container.innerHTML = '<p style="text-align: center; color: #999;">Nenhum look encontrado</p>';
+        container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-cinza);">Nenhum look encontrado</p>';
         return;
     }
 
     adicionarLoteLooks();
+}
+
+function atualizarResumoFiltrosLooks(looks = app.looksEmExibicao || []) {
+    const filtros = app.filtrosLooks || {};
+    const ativos = Object.values(filtros)
+        .filter(valor => (Array.isArray(valor) ? valor.length > 0 : Boolean(valor)))
+        .length;
+
+    const contador = document.getElementById('looks-filtros-contador');
+    if (contador) contador.textContent = ativos ? String(ativos) : '';
+
+    const resumo = document.getElementById('looks-resumo');
+    if (!resumo) return;
+
+    const total = looks.length;
+    const emUso = looks.filter(look => {
+        const situacao = typeof obterSituacaoLook === 'function'
+            ? obterSituacaoLook(look)
+            : look?.situacao || look?.basicos?.['situação'] || '';
+        return normalizarTexto(situacao) === normalizarTexto('em uso');
+    }).length;
+
+    resumo.textContent = `${total} look${total === 1 ? '' : 's'} encontrado${total === 1 ? '' : 's'} · ${emUso} em uso`;
+}
+
+function alternarFiltrosLooks() {
+    const secao = document.querySelector('#looks .secao-filtros-looks');
+    const botao = document.getElementById('looks-filtros-toggle');
+    if (!secao) return;
+
+    const aberto = secao.classList.toggle('filtros-abertos');
+    if (botao) botao.setAttribute('aria-expanded', aberto ? 'true' : 'false');
 }
 
 function adicionarLoteLooks() {

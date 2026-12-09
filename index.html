@@ -29,13 +29,13 @@
         })();
     </script>
     <link rel="preload" href="dados_guarda_roupa.json" as="fetch" crossorigin="anonymous">
-    <link rel="preload" href="fotos/home-illustration.jpg" as="image">
+    <link rel="preload" href="fotos/home-illustration-limpa.webp" as="image" type="image/webp">
     <!-- CSS dividido por dominio; a ordem preserva a cascata original. -->
-    <link rel="stylesheet" href="css/base.css?v=20261209-usabilidade">
-    <link rel="stylesheet" href="css/componentes.css?v=20261209-usabilidade">
-    <link rel="stylesheet" href="css/paginas.css?v=20261209-usabilidade">
-    <link rel="stylesheet" href="css/temas.css?v=20261209-usabilidade">
-    <link rel="stylesheet" href="css/ajustes.css?v=20261209-usabilidade">
+    <link rel="stylesheet" href="css/base.css?v=20261209-visual5">
+    <link rel="stylesheet" href="css/componentes.css?v=20261209-visual5">
+    <link rel="stylesheet" href="css/paginas.css?v=20261209-visual5">
+    <link rel="stylesheet" href="css/temas.css?v=20261209-visual5">
+    <link rel="stylesheet" href="css/ajustes.css?v=20261209-visual5">
 </head>
 <body>
     <div id="app">
@@ -44,33 +44,33 @@
              e mostrada quando voce clica em um botao -->
         <nav class="navbar">
             <button class="nav-btn active" onclick="mostrarPagina('home'); ativarNavBtn(0)" aria-label="In&iacute;cio">
-                <span class="nav-icon" aria-hidden="true">I</span>
+                <span class="nav-icon" aria-hidden="true">🏠</span>
                 <span class="nav-text">In&iacute;cio</span>
             </button>
             <button class="nav-btn" onclick="mostrarPagina('ocasioes'); ativarNavBtn(1)" aria-label="Ocasi&otilde;es">
-                <span class="nav-icon" aria-hidden="true">O</span>
+                <span class="nav-icon" aria-hidden="true">🎯</span>
                 <span class="nav-text">Ocasi&otilde;es</span>
             </button>
             <button class="nav-btn" onclick="mostrarPagina('usar-hoje'); ativarNavBtn(2)" aria-label="Registro">
-                <span class="nav-icon" aria-hidden="true">R</span>
+                <span class="nav-icon" aria-hidden="true">📝</span>
                 <span class="nav-text">Registro</span>
             </button>
             <button class="nav-btn" onclick="mostrarPagina('historico'); ativarNavBtn(3)" aria-label="Hist&oacute;rico">
-                <span class="nav-icon" aria-hidden="true">H</span>
+                <span class="nav-icon" aria-hidden="true">📊</span>
                 <span class="nav-text">Hist&oacute;rico</span>
             </button>
             <button class="nav-btn" onclick="mostrarPagina('pecas'); ativarNavBtn(4)" aria-label="Pe&ccedil;as">
-                <span class="nav-icon" aria-hidden="true">P</span>
+                <span class="nav-icon" aria-hidden="true">👚</span>
                 <span class="nav-text">Pe&ccedil;as</span>
             </button>
             <button class="nav-btn" onclick="mostrarPagina('looks'); ativarNavBtn(5)" aria-label="Looks">
-                <span class="nav-icon" aria-hidden="true">L</span>
+                <span class="nav-icon" aria-hidden="true">👗</span>
                 <span class="nav-text">Looks</span>
             </button>
             <button id="botao-tema" class="theme-toggle" type="button" onclick="alternarTemaVisual()" aria-label="Alternar tema visual">
                 Tema: Sistema
             </button>
-            <button id="supabase-global-toggle" class="sync-global-toggle" type="button" onclick="alternarPainelSupabase()" aria-expanded="false" aria-controls="supabase-global-panel">
+            <button id="supabase-global-toggle" class="sync-global-toggle" type="button" onclick="alternarPainelSupabase()" aria-expanded="false" aria-controls="supabase-global-panel" aria-label="Abrir conexão com a nuvem">
                 <span id="supabase-global-indicador" class="sync-global-indicador"></span>
                 <span id="supabase-global-label">Nuvem</span>
             </button>
@@ -138,32 +138,32 @@
                     <h1>Escolha por onde quer começar</h1>
                     <p>Acesse rapidamente suas peças, registre o look do dia, veja combinações e acompanhe o histórico.</p>
                 </div>
-                <img src="fotos/home-illustration.jpg" alt="Ilustração de estilo da home" class="home-hero-imagem">
+                <img src="fotos/home-illustration-limpa.webp" alt="Ilustração de estilo da home" class="home-hero-imagem">
             </div>
 
             <div class="home-links" aria-label="Atalhos principais">
                 <a class="home-link-card" href="#ocasioes" onclick="mostrarPagina('ocasioes'); ativarNavBtn(1)">
-                    <span class="home-link-icon">O</span>
+                    <span class="home-link-icon" aria-hidden="true">🎯</span>
                     <strong>Ocasiões</strong>
                     <small>Ver looks, climas e sugestões por ocasião.</small>
                 </a>
                 <a class="home-link-card" href="#usar-hoje" onclick="mostrarPagina('usar-hoje'); ativarNavBtn(2)">
-                    <span class="home-link-icon">R</span>
+                    <span class="home-link-icon" aria-hidden="true">📝</span>
                     <strong>Registro</strong>
                     <small>Marcar as peças usadas em uma data.</small>
                 </a>
                 <a class="home-link-card" href="#historico" onclick="mostrarPagina('historico'); ativarNavBtn(3)">
-                    <span class="home-link-icon">H</span>
+                    <span class="home-link-icon" aria-hidden="true">📊</span>
                     <strong>Histórico</strong>
                     <small>Rever usos, datas, estatísticas e sincronização.</small>
                 </a>
                 <a class="home-link-card" href="#pecas" onclick="mostrarPagina('pecas'); ativarNavBtn(4)">
-                    <span class="home-link-icon">P</span>
+                    <span class="home-link-icon" aria-hidden="true">👚</span>
                     <strong>Peças</strong>
                     <small>Ver a galeria completa e filtrar o guarda-roupa.</small>
                 </a>
                 <a class="home-link-card" href="#looks" onclick="mostrarPagina('looks'); ativarNavBtn(5)">
-                    <span class="home-link-icon">L</span>
+                    <span class="home-link-icon" aria-hidden="true">👗</span>
                     <strong>Looks</strong>
                     <small>Consultar combinações prontas e sugestões.</small>
                 </a>
@@ -250,7 +250,7 @@
             <div class="secao">
                 <h3>Peças Selecionadas</h3>
                 <div id="pecas-selecionadas-hoje" class="lista-peças">
-                    <p style="text-align: center; color: #999;">Nenhuma peça selecionada ainda</p>
+                    <p style="text-align: center; color: var(--cor-texto-cinza);">Nenhuma peça selecionada ainda</p>
                 </div>
                 <div id="looks-compativeis-hoje" class="looks-compativeis-hoje"></div>
                 <div class="acoes-registro-uso">
@@ -298,8 +298,11 @@
         <!-- ==================== PAGINA 3: LOOKS ====================
              Gerencia looks (combinacoes de pecas) e ocasioes -->
         <div id="looks" class="pagina" style="display:none;">
-            <div class="header">
-                <h1>Meus Looks</h1>
+            <div class="header header-looks">
+                <div class="header-looks-texto">
+                    <h1>Meus Looks</h1>
+                    <p id="looks-resumo" class="texto-ajuda looks-resumo">Carregando looks...</p>
+                </div>
                 <div class="acoes-header-pecas">
                     <button class="btn-secundario" type="button" onclick="abrirGaleriaFotosReais('looks')">Fotos reais</button>
                 </div>
@@ -307,7 +310,13 @@
 
             <!-- Filtros dos looks -->
             <div class="secao secao-filtros-looks">
-                <h3>Filtrar looks</h3>
+                <div class="filtros-looks-topo">
+                    <h3>Filtrar looks</h3>
+                    <button id="looks-filtros-toggle" type="button" class="btn-secundario filtros-looks-toggle"
+                            aria-expanded="false" onclick="alternarFiltrosLooks()">
+                        Filtros <span id="looks-filtros-contador" class="filtros-looks-contador"></span>
+                    </button>
+                </div>
                 <div class="filtros-home" id="filtros-ocasiao">
                     <!-- Opcoes serao adicionadas aqui -->
                 </div>
@@ -315,7 +324,7 @@
 
             <!-- Lista de looks -->
             <div id="lista-looks" class="lista-looks">
-                <p style="text-align: center; color: #999;">Carregando looks...</p>
+                <p style="text-align: center; color: var(--cor-texto-cinza);">Carregando looks...</p>
             </div>
         </div>
 
@@ -367,7 +376,7 @@
                     <strong id="ocasioes-data-revisao">-</strong>
                 </section>
 
-                <section class="ocasioes-card ocasioes-stat">
+                <section class="ocasioes-card ocasioes-stat ocasioes-stat-temperaturas">
                     <span>Temperaturas</span>
                     <strong id="ocasioes-temperaturas">-</strong>
                 </section>
@@ -507,7 +516,7 @@
                 <p id="resumo-periodo-historico" class="texto-ajuda"></p>
             </div>
 
-            <div class="secao">
+            <div class="secao secao-calendario-historico">
                 <div class="calendario-historico-topo">
                     <h3>Calendário</h3>
                     <div class="calendario-historico-acoes">
@@ -519,21 +528,10 @@
                 <div id="calendario-historico" class="calendario-historico"></div>
             </div>
 
-            <div class="secao">
-                <h3>Importar histórico</h3>
-                <input type="file" id="arquivo-historico" accept=".xlsm,.xlsx,.csv,.json">
-                <button id="historico-importar-arquivo" type="button" class="btn-principal">
-                    Carregar histórico
-                </button>
-                <p id="status-importacao-historico" class="texto-ajuda">
-                    Para Excel, use a aba registro: A=data, B=dia da semana, colunas específicas de looks e peças.
-                </p>
-            </div>
-
             <div class="secao secao-detalhe-historico">
                 <h3>Looks e peças por data</h3>
                 <div id="detalhe-historico" class="detalhe-historico">
-                    <p style="text-align: center; color: #999;">Escolha um período para ver as fotos.</p>
+                    <p style="text-align: center; color: var(--cor-texto-cinza);">Escolha um período para ver as fotos.</p>
                 </div>
             </div>
 
@@ -608,6 +606,17 @@
                 <div id="tabela-historico" class="pecas-mais-usadas">
                     <!-- Cards serão montados aqui -->
                 </div>
+            </div>
+
+            <div class="secao secao-importar-historico">
+                <h3>Importar histórico</h3>
+                <input type="file" id="arquivo-historico" accept=".xlsm,.xlsx,.csv,.json">
+                <button id="historico-importar-arquivo" type="button" class="btn-principal">
+                    Carregar histórico
+                </button>
+                <p id="status-importacao-historico" class="texto-ajuda">
+                    Para Excel, use a aba registro: A=data, B=dia da semana, colunas específicas de looks e peças.
+                </p>
             </div>
         </div>
 
@@ -1001,20 +1010,20 @@
          js/app/ compartilham o escopo global na ordem listada abaixo. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js?v=20260624-config-supabase"></script>
-    <script src="js/utils.js?v=20261209-usabilidade"></script>
-    <script src="js/storage.js?v=20261209-usabilidade"></script>
+    <script src="js/utils.js?v=20261209-visual5"></script>
+    <script src="js/storage.js?v=20261209-visual5"></script>
     <!-- Modulos classicos: a ordem importa e o escopo global e compartilhado. -->
-    <script src="js/app/core.js?v=20261209-usabilidade"></script>
-    <script src="js/app/dados.js?v=20261209-usabilidade"></script>
-    <script src="js/app/supabase.js?v=20261209-usabilidade"></script>
-    <script src="js/app/importacao.js?v=20261209-usabilidade"></script>
-    <script src="js/app/pecas.js?v=20261209-usabilidade"></script>
-    <script src="js/app/hoje.js?v=20261209-usabilidade"></script>
-    <script src="js/app/looks.js?v=20261209-usabilidade"></script>
-    <script src="js/app/ocasioes.js?v=20261209-usabilidade"></script>
-    <script src="js/app/historico.js?v=20261209-usabilidade"></script>
-    <script src="js/app/fotos.js?v=20261209-usabilidade"></script>
-    <script src="js/app/init.js?v=20261209-usabilidade"></script>
+    <script src="js/app/core.js?v=20261209-visual5"></script>
+    <script src="js/app/dados.js?v=20261209-visual5"></script>
+    <script src="js/app/supabase.js?v=20261209-visual5"></script>
+    <script src="js/app/importacao.js?v=20261209-visual5"></script>
+    <script src="js/app/pecas.js?v=20261209-visual5"></script>
+    <script src="js/app/hoje.js?v=20261209-visual5"></script>
+    <script src="js/app/looks.js?v=20261209-visual5"></script>
+    <script src="js/app/ocasioes.js?v=20261209-visual5"></script>
+    <script src="js/app/historico.js?v=20261209-visual5"></script>
+    <script src="js/app/fotos.js?v=20261209-visual5"></script>
+    <script src="js/app/init.js?v=20261209-visual5"></script>
 </body>
 </html>
 

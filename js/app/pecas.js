@@ -192,7 +192,7 @@ function renderGaleriaFiltrada() {
     renderTabelaPecasFiltradas(pecasFiltradas);
 
     if (pecasFiltradas.length === 0) {
-        galeria.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: #999;">Nenhuma peça encontrada para esses filtros.</p>';
+        galeria.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: var(--cor-texto-cinza);">Nenhuma peça encontrada para esses filtros.</p>';
         return;
     }
 
