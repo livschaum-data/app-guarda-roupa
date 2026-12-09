@@ -680,9 +680,10 @@ function criarCampoListaPeca(campo, label, valorAtual, obrigatorio = false) {
 
 function criarCampoDetalhePeca(campo, valorAtual, tipo = '') {
     const tipoInput = tipo === 'data' ? 'date' : 'text';
+    const modoEntrada = tipo === 'moeda' ? ' inputmode="decimal"' : '';
     const valor = tipo === 'data' ? formatarDataInputDetalhePeca(valorAtual) : valorAtual;
 
-    return `<input type="${tipoInput}" data-detalhe-peca-campo-fixo="${escapeHtml(campo)}" data-detalhe-peca-original="${valorVisivel(valorAtual) ? '1' : ''}" value="${escapeHtml(valor || '')}">`;
+    return `<input type="${tipoInput}"${modoEntrada} data-detalhe-peca-campo-fixo="${escapeHtml(campo)}" data-detalhe-peca-original="${valorVisivel(valorAtual) ? '1' : ''}" value="${escapeHtml(valor || '')}">`;
 }
 
 function formatarDataInputDetalhePeca(valor) {
@@ -692,9 +693,18 @@ function formatarDataInputDetalhePeca(valor) {
 
 function obterValorDetalheEdicaoPeca(peca, definicao) {
     const aliases = [definicao.campo, definicao.label, definicao.prop, ...(definicao.aliases || [])].filter(Boolean);
-    return (definicao.prop ? peca?.[definicao.prop] : '')
+    const valorAtual = (definicao.prop ? peca?.[definicao.prop] : '')
         || obterCampoPorNomes(peca, aliases)
         || obterCampoPorNomes(detalhesParaObjeto(peca?.detalhes), aliases)
+        || '';
+    if (valorVisivel(valorAtual)) return valorAtual;
+
+    const base = app.pecasBase?.[peca?.id];
+    if (!base) return '';
+
+    return (definicao.prop ? base?.[definicao.prop] : '')
+        || obterCampoPorNomes(base, aliases)
+        || obterCampoPorNomes(detalhesParaObjeto(base?.detalhes), aliases)
         || '';
 }
 

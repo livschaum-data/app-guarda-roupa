@@ -22,6 +22,7 @@ from datetime import datetime
 import sys
 import os
 import re
+import ast
 
 def valor_texto(valor):
     if valor is None:
@@ -29,6 +30,81 @@ def valor_texto(valor):
     if isinstance(valor, datetime):
         return valor.date().isoformat()
     return str(valor).strip()
+
+def avaliar_formula_custo(texto):
+    """Avalia apenas formulas aritmeticas simples, sem executar codigo arbitrario."""
+    expressao = valor_texto(texto).lstrip('=').replace(',', '.').strip()
+    if not expressao or not re.fullmatch(r'[\d\s+\-*/().]+', expressao):
+        return None
+
+    try:
+        arvore = ast.parse(expressao, mode='eval')
+    except SyntaxError:
+        return None
+
+    def calcular(no):
+        if isinstance(no, ast.Expression):
+            return calcular(no.body)
+        if isinstance(no, ast.Constant) and isinstance(no.value, (int, float)):
+            return float(no.value)
+        if isinstance(no, ast.UnaryOp) and isinstance(no.op, (ast.UAdd, ast.USub)):
+            valor = calcular(no.operand)
+            return valor if isinstance(no.op, ast.UAdd) else -valor
+        if isinstance(no, ast.BinOp) and isinstance(no.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            esquerda = calcular(no.left)
+            direita = calcular(no.right)
+            if isinstance(no.op, ast.Add):
+                return esquerda + direita
+            if isinstance(no.op, ast.Sub):
+                return esquerda - direita
+            if isinstance(no.op, ast.Mult):
+                return esquerda * direita
+            if isinstance(no.op, ast.Div):
+                return esquerda / direita
+        raise ValueError('expressao nao suportada')
+
+    try:
+        return calcular(arvore)
+    except (ValueError, ZeroDivisionError, TypeError):
+        return None
+
+def numero_de_texto(valor):
+    if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+        return float(valor)
+
+    texto = valor_texto(valor).replace('R$', '').replace('\xa0', '').replace(' ', '')
+    if not texto:
+        return None
+
+    if texto.startswith('='):
+        return avaliar_formula_custo(texto)
+
+    if ',' in texto and '.' in texto:
+        if texto.rfind(',') > texto.rfind('.'):
+            texto = texto.replace('.', '').replace(',', '.')
+        else:
+            texto = texto.replace(',', '')
+    elif ',' in texto:
+        texto = texto.replace('.', '').replace(',', '.')
+
+    try:
+        return float(texto)
+    except ValueError:
+        return None
+
+def formatar_custo(valor):
+    numero = numero_de_texto(valor)
+    if numero is None:
+        return valor_texto(valor)
+    return f'{numero:.2f}'
+
+def normalizar_nome_campo(valor):
+    return re.sub(r'[^a-z0-9]+', '', valor_texto(valor).lower())
+
+def valor_campo_linha(header, valor):
+    if normalizar_nome_campo(header) == 'custo':
+        return formatar_custo(valor)
+    return valor_texto(valor)
 
 def normalizar_id(valor):
     texto = valor_texto(valor).upper()
@@ -46,11 +122,12 @@ def extrair_campos_linha(row, headers, indices):
     for col_idx in indices:
         if col_idx >= len(row):
             continue
-        valor = valor_texto(row[col_idx])
+        header = headers[col_idx] if col_idx < len(headers) else ''
+        valor = valor_campo_linha(header, row[col_idx])
         if not campo_valido(valor):
             continue
         campos.append({
-            'campo': nome_campo(headers[col_idx] if col_idx < len(headers) else '', col_idx),
+            'campo': nome_campo(header, col_idx),
             'valor': valor,
             'coluna': col_idx + 1,
         })

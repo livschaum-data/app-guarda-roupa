@@ -128,7 +128,7 @@ const GRUPOS_FICHA_PECA = [
             { chave: 'marca', label: 'Marca', aliases: ['Marca'] },
             { chave: 'loja', label: 'Loja', aliases: ['Loja'] },
             { chave: 'tamanho', label: 'Tamanho', aliases: ['Tamanho'] },
-            { chave: 'custo', label: 'Custo', aliases: ['Custo'] },
+            { chave: 'custo', label: 'Custo', aliases: ['Custo'], tipo: 'moeda' },
         ],
     },
     {
@@ -493,6 +493,7 @@ function formatarValorCampoFichaPeca(valor, tipo) {
     if (!valorVisivel(valor)) return '';
     if (tipo === 'dataHoraAtualizacao') return formatarDataHoraFicha(valor);
     if (tipo === 'data') return formatarDataBR(valor);
+    if (tipo === 'moeda') return AppUtils.formatarMoeda(valor) || String(valor);
     return valor;
 }
 
@@ -602,7 +603,10 @@ function criarCamposPecaHtml(peca, compacto = false, dataAtualizacao = obterData
     const extras = (peca.detalhes || [])
         .filter(item => valorVisivel(item?.campo) || valorVisivel(item?.valor))
         .filter(item => !camposUsados.has(normalizarTexto(item?.campo)))
-        .map(item => [formatarLabelCampo(item.campo), item.valor || '-', 'ficha-grupo-outros']);
+        .map(item => {
+            const tipo = normalizarTexto(item.campo) === 'custo' ? 'moeda' : '';
+            return [formatarLabelCampo(item.campo), formatarValorCampoFichaPeca(item.valor, tipo) || '-', 'ficha-grupo-outros'];
+        });
 
     const campos = [...camposOrdenados, ...extras];
     const limite = compacto ? 6 : campos.length;

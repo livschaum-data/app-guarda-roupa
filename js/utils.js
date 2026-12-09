@@ -66,6 +66,60 @@
             .toLowerCase();
     }
 
+    const FORMATADOR_MOEDA_BRL = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+    });
+
+    function converterNumeroMoeda(valor) {
+        if (typeof valor === 'number') return Number.isFinite(valor) ? valor : null;
+
+        let texto = String(valor ?? '').trim();
+        if (!texto) return null;
+
+        if (texto.startsWith('=')) {
+            const expressao = texto.slice(1).trim();
+            const operacao = expressao.match(/^([\d.,]+)\s*([+\-*/])\s*([\d.,]+)$/);
+            if (operacao) {
+                const a = converterNumeroMoeda(operacao[1]);
+                const b = converterNumeroMoeda(operacao[3]);
+                if (Number.isFinite(a) && Number.isFinite(b)) {
+                    if (operacao[2] === '+') return a + b;
+                    if (operacao[2] === '-') return a - b;
+                    if (operacao[2] === '*') return a * b;
+                    if (operacao[2] === '/') return b === 0 ? null : a / b;
+                }
+            }
+            return converterNumeroMoeda(expressao);
+        }
+
+        texto = texto
+            .replace(/R\$\s*/gi, '')
+            .replace(/[\s\u00a0]/g, '')
+            .replace(/[^\d,.-]/g, '');
+        if (!texto) return null;
+
+        const temVirgula = texto.includes(',');
+        const temPonto = texto.includes('.');
+        if (temVirgula && temPonto) {
+            if (texto.lastIndexOf(',') > texto.lastIndexOf('.')) {
+                texto = texto.replace(/\./g, '').replace(',', '.');
+            } else {
+                texto = texto.replace(/,/g, '');
+            }
+        } else if (temVirgula) {
+            texto = texto.replace(',', '.');
+        }
+
+        const numero = Number(texto);
+        return Number.isFinite(numero) ? numero : null;
+    }
+
+    function formatarMoeda(valor) {
+        const numero = converterNumeroMoeda(valor);
+        return numero === null ? '' : FORMATADOR_MOEDA_BRL.format(numero);
+    }
+
     function restaurarCamposVazios(atual = {}, base = {}, campos = []) {
         campos.forEach(campo => {
             if (!valorVisivel(atual?.[campo]) && valorVisivel(base?.[campo])) {
@@ -92,6 +146,8 @@
         valorVisivel,
         corrigirTextoMojibake,
         normalizarTexto,
+        converterNumeroMoeda,
+        formatarMoeda,
         restaurarCamposVazios,
         mesclarMapaPorMaisRecente,
     };

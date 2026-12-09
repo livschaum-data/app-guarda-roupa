@@ -39,6 +39,19 @@ test('valorVisivel ignora vazio e a sigla NA', () => {
     assert.ok(!utils.valorVisivel('NA'));
 });
 
+test('formatarMoeda converte numeros e textos para BRL', () => {
+    const formatar = valor => utils.formatarMoeda(valor).replace(/\u00a0/g, ' ');
+
+    assert.equal(formatar('13.299999999999999'), 'R$ 13,30');
+    assert.equal(formatar('=39.9/5'), 'R$ 7,98');
+    assert.equal(formatar('=4.95'), 'R$ 4,95');
+    assert.equal(formatar('R$ 1.234,56'), 'R$ 1.234,56');
+    assert.equal(formatar('1,234.56'), 'R$ 1.234,56');
+    assert.equal(formatar('15'), 'R$ 15,00');
+    assert.equal(formatar('0'), 'R$ 0,00');
+    assert.equal(formatar('nao e numero'), '');
+});
+
 test('restaurarCamposVazios recupera valores da base sem sobrescrever os preenchidos', () => {
     const atual = { id: 'ID1', alocacao: '', tipo: 'blusa', formalidade: 'na' };
     const base = { id: 'ID1', alocacao: 'alocada', tipo: 'vestido', formalidade: 'na', local: 'BASE' };

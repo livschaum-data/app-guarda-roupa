@@ -9,7 +9,7 @@
 async function carregarDadosJSON() {
     try {
         // fetch() = busca um arquivo da internet (ou local)
-        const response = await fetch('dados_guarda_roupa.json?v=20260929-cor-detalhe-look', { cache: 'no-store' });
+        const response = await fetch('dados_guarda_roupa.json?v=20261209-custo', { cache: 'no-store' });
         
         // .json() = transforma texto em objeto JavaScript
         const dados = await response.json();
