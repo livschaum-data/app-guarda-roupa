@@ -673,10 +673,10 @@ function criarCardPecaHistorico(id, opcoes = {}) {
     `;
 }
 
-function removerPecaDoHistoricoDia(dia, pecaId) {
+async function removerPecaDoHistoricoDia(dia, pecaId) {
     const peca = app.pecas[pecaId];
     const nome = peca?.tipo || pecaId;
-    const confirmado = confirm(`Remover ${nome} (${pecaId}) do histórico de ${formatarDataBR(dia)}?`);
+    const confirmado = await confirmar(`Remover ${nome} (${pecaId}) do histórico de ${formatarDataBR(dia)}?`);
     if (!confirmado) return;
 
     let alterou = false;
@@ -712,10 +712,10 @@ function removerPecaDoHistoricoDia(dia, pecaId) {
     atualizarHistoricoAposEdicao();
 }
 
-function removerLookDoHistoricoDia(dia, lookId) {
+async function removerLookDoHistoricoDia(dia, lookId) {
     const look = obterLookPorId(lookId);
     const nome = look?.nome || look?.id || lookId;
-    const confirmado = confirm(`Remover ${nome} do histórico de ${formatarDataBR(dia)}?`);
+    const confirmado = await confirmar(`Remover ${nome} do histórico de ${formatarDataBR(dia)}?`);
     if (!confirmado) return;
 
     const alvo = normalizarTexto(lookId);
@@ -840,7 +840,7 @@ function atualizarAvisoLookExistenteHistorico(dia) {
 function abrirCriacaoLookHistorico(dia) {
     const pecas = app.pecasSelecionadasLookHistorico[dia] || [];
     if (pecas.length < 2) {
-        alert('Selecione pelo menos 2 peças desse dia para criar um look.');
+        avisar('Selecione pelo menos 2 peças desse dia para criar um look.');
         return;
     }
 

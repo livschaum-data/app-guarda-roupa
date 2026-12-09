@@ -33,7 +33,7 @@ async function importarHistoricoArquivo() {
     const arquivo = input?.files?.[0];
 
     if (!arquivo) {
-        alert('Escolha um arquivo de histórico primeiro.');
+        avisar('Escolha um arquivo de histórico primeiro.');
         return;
     }
 
@@ -44,7 +44,7 @@ async function importarHistoricoArquivo() {
         const registros = normalizarLinhasHistorico(linhas);
 
         if ((registros.ignorados || 0) > 0) {
-            alert(`${registros.ignorados} linha(s) não tinham data ou peça/look reconhecido e foram ignoradas.`);
+            avisar(`${registros.ignorados} linha(s) não tinham data ou peça/look reconhecido e foram ignoradas.`);
         }
 
         const plano = prepararImportacaoHistorico(registros);
@@ -62,7 +62,7 @@ async function importarHistoricoArquivo() {
     } catch (erro) {
         console.error('Erro ao importar histórico:', erro);
         atualizarStatusImportacao(`Não consegui importar: ${erro.message}`, 'erro');
-        alert(`Não consegui importar esse arquivo: ${erro.message}`);
+        avisar(`Não consegui importar esse arquivo: ${erro.message}`);
     }
 }
 

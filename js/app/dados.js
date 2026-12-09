@@ -32,7 +32,7 @@ async function carregarDadosJSON() {
         console.log(`✅ Carregados ${Object.keys(app.looks).length} looks`);
     } catch (erro) {
         console.error('❌ Erro ao carregar dados:', erro);
-        alert('Erro ao carregar dados. Verifique se dados_guarda_roupa.json existe.');
+        avisar('Erro ao carregar dados. Verifique se dados_guarda_roupa.json existe.');
     }
 }
 

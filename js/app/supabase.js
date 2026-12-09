@@ -154,19 +154,19 @@ function obterRegistrosHistoricoAtivos(registros = app.historico) {
     return (registros || []).filter(registro => !agendamentoExpirado(registro));
 }
 
-function confirmarBaixarDadosSupabase() {
-    const confirmar = window.confirm(
+async function confirmarBaixarDadosSupabase() {
+    const confirmado = await confirmar(
         'Baixar da nuvem vai conferir os dados salvos no Supabase e mesclar com este aparelho. Quer continuar?'
     );
-    if (!confirmar) return;
+    if (!confirmado) return;
     baixarDadosSupabase();
 }
 
-function confirmarEnviarDadosSupabase() {
-    const confirmar = window.confirm(
+async function confirmarEnviarDadosSupabase() {
+    const confirmado = await confirmar(
         'Enviar para nuvem vai conferir o Supabase primeiro e depois gravar os dados deste aparelho. Quer continuar?'
     );
-    if (!confirmar) return;
+    if (!confirmado) return;
     enviarDadosSupabase();
 }
 
@@ -278,16 +278,12 @@ document.addEventListener('click', evento => {
     fecharPainelSupabase();
 });
 
-document.addEventListener('keydown', evento => {
-    if (evento.key === 'Escape') fecharPainelSupabase();
-});
-
 function obterCredenciaisSupabase() {
     const email = document.getElementById('supabase-email')?.value?.trim();
     const password = document.getElementById('supabase-senha')?.value || '';
 
     if (!email || !password) {
-        alert('Preencha email e senha.');
+        avisar('Preencha email e senha.');
         return null;
     }
 
@@ -343,7 +339,7 @@ async function solicitarRecuperacaoSenhaSupabase() {
 
     const email = document.getElementById('supabase-email')?.value?.trim();
     if (!email) {
-        alert('Digite seu email para receber o link de recuperação.');
+        avisar('Digite seu email para receber o link de recuperação.');
         return;
     }
 
@@ -367,11 +363,11 @@ async function atualizarSenhaSupabase() {
     const confirmarSenha = document.getElementById('supabase-confirmar-senha')?.value || '';
 
     if (novaSenha.length < 6) {
-        alert('A nova senha precisa ter pelo menos 6 caracteres.');
+        avisar('A nova senha precisa ter pelo menos 6 caracteres.');
         return;
     }
     if (novaSenha !== confirmarSenha) {
-        alert('As senhas não conferem.');
+        avisar('As senhas não conferem.');
         return;
     }
 
@@ -479,7 +475,7 @@ async function sincronizarSupabase() {
     if (!sessao?.user) {
         app.usuarioSupabase = null;
         atualizarUISupabase(null);
-        alert('Entre na sua conta primeiro.');
+        avisar('Entre na sua conta primeiro.');
         atualizarStatusSupabase('Entre com email e senha antes de sincronizar. Se acabou de criar a conta, confirme o email primeiro.', 'erro');
         return;
     }

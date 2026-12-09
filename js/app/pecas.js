@@ -156,6 +156,13 @@ function resetarFiltrosHome() {
         app.filtrosHome[campo] = [];
     }
     app.filtroDataUsoPecas = { inicio: '', fim: '' };
+    app.filtroPesquisaPecas = '';
+
+    const pesquisa = document.getElementById('filtro-pesquisa');
+    if (pesquisa) pesquisa.value = '';
+    clearTimeout(timerFiltroPecas);
+    timerFiltroPecas = null;
+    atualizarBotaoLimparPesquisa();
     
     // Resetar visualmente as caixas de selecao
     document.querySelectorAll('#filtros-home input[type="checkbox"]').forEach(checkbox => {
@@ -369,7 +376,7 @@ function criarLinhaTabelaPecaFiltrada(peca, ultimoUso) {
     return `
         <button type="button" class="tabela-pecas-linha" onclick="mostrarDetalhesPeca('${escapeJsString(peca.id)}')">
             <span class="tabela-pecas-foto">
-                <img src="${escapeHtml(getCaminhoFoto(peca.id))}" alt="${escapeHtml(peca.id)}" data-img-fallback="auto">
+                <img src="${escapeHtml(getCaminhoFoto(peca.id))}" alt="${escapeHtml(peca.id)}" loading="lazy" decoding="async" data-img-fallback="auto">
             </span>
             <span class="tabela-pecas-id"><strong>${escapeHtml(peca.id)}</strong></span>
             <span>${escapeHtml(ultimoUsoTexto)}</span>
@@ -398,9 +405,42 @@ function valorTabelaPeca(valor) {
 }
 
 /* Filtrar peças por texto na barra de pesquisa */
+let timerFiltroPecas = null;
+
+function agendarFiltroPecas() {
+    atualizarBotaoLimparPesquisa();
+    clearTimeout(timerFiltroPecas);
+    timerFiltroPecas = setTimeout(() => {
+        timerFiltroPecas = null;
+        filtrarPecas();
+    }, 180);
+}
+
+function limparFiltroPesquisa() {
+    const input = document.getElementById('filtro-pesquisa');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+
+    clearTimeout(timerFiltroPecas);
+    timerFiltroPecas = null;
+    atualizarBotaoLimparPesquisa();
+    filtrarPecas();
+}
+
+function atualizarBotaoLimparPesquisa() {
+    const input = document.getElementById('filtro-pesquisa');
+    const botao = document.getElementById('limpar-filtro-pesquisa');
+    if (!input || !botao) return;
+
+    botao.style.display = input.value ? '' : 'none';
+}
+
 function filtrarPecas() {
     const termoOriginal = document.getElementById('filtro-pesquisa')?.value || '';
     app.filtroPesquisaPecas = termoOriginal;
+    atualizarBotaoLimparPesquisa();
     salvarEstadoFiltros();
     renderGaleriaFiltrada();
 }
@@ -410,11 +450,11 @@ function consultarPecasPorDataUso() {
     const fim = document.getElementById('pecas-data-uso-fim')?.value || inicio;
 
     if (!inicio) {
-        alert('Informe a data inicial para consultar os usos.');
+        avisar('Informe a data inicial para consultar os usos.');
         return;
     }
     if (fim && fim < inicio) {
-        alert('A data final nao pode ser anterior a data inicial.');
+        avisar('A data final nao pode ser anterior a data inicial.');
         return;
     }
 
@@ -521,6 +561,7 @@ function abrirFichaLooksPeca(modo = 'existentes') {
     modal.dataset.modo = modo;
     document.getElementById('looks-peca-foto').src = getCaminhoFoto(pecaId);
     document.getElementById('looks-peca-id').textContent = pecaId;
+    fecharFiltrosPecaAbertos();
     renderLooksExistentesPeca();
     abrirModalEmpilhado(modal);
 }
@@ -528,6 +569,7 @@ function abrirFichaLooksPeca(modo = 'existentes') {
 function fecharModalLooksPeca() {
     const modal = document.getElementById('modal-looks-peca');
     app.looksPecaSelecionados = [];
+    fecharFiltrosPecaAbertos();
     fecharModalEspecifico(modal);
 }
 
@@ -630,7 +672,7 @@ function obterLooksSugeridosDaPeca(pecaId) {
         .sort((a, b) => String(a.id).localeCompare(String(b.id), 'pt-BR', { numeric: true }));
 }
 
-function renderLooksExistentesPeca() {
+function renderLooksExistentesPeca(opcoes = {}) {
     const modal = document.getElementById('modal-looks-peca');
     const pecaId = modal?.dataset.pecaId || app.pecaEmDetalhes;
     const modo = modal?.dataset.modo || 'existentes';
@@ -639,11 +681,25 @@ function renderLooksExistentesPeca() {
     const looksFiltrados = filtrarLooksExistentesPeca(todosLooks);
     app.looksPecaSelecionados = obterIdsLooksPecaSelecionadosValidos(todosLooks);
 
+    const lista = document.getElementById('looks-peca-lista');
+    const rolagemAnterior = opcoes.preservarRolagem && lista ? lista.scrollTop : 0;
+    const campoFiltroAberto = obterCampoFiltroPecaAberto();
+
     document.getElementById('looks-peca-titulo').textContent = ehModoSugeridos ? 'Looks é acessório' : 'Looks existentes';
     document.getElementById('looks-peca-resumo').textContent = `${looksFiltrados.length} de ${todosLooks.length} look${todosLooks.length === 1 ? '' : 's'} encontrado${todosLooks.length === 1 ? '' : 's'}.`;
     document.getElementById('looks-peca-filtros').innerHTML = criarFiltrosLooksPeca(todosLooks);
     document.getElementById('looks-peca-acoes-lote').innerHTML = criarAcoesLoteLooksPeca(looksFiltrados, modo);
     document.getElementById('looks-peca-lista').innerHTML = criarGruposLooksPeca(looksFiltrados);
+
+    if (campoFiltroAberto) {
+        const detalheAberto = document.querySelector(`#looks-peca-filtros .looks-peca-filtro[data-campo="${campoFiltroAberto}"]`);
+        if (detalheAberto) {
+            detalheAberto.open = true;
+            rolarOpcoesFiltroPeca(detalheAberto);
+        }
+    }
+
+    if (rolagemAnterior && lista) lista.scrollTop = rolagemAnterior;
 }
 
 function obterIdsLooksPecaSelecionadosValidos(looks) {
@@ -682,7 +738,7 @@ function alternarSelecaoLookPeca(lookId) {
         selecionados.add(lookId);
     }
     app.looksPecaSelecionados = [...selecionados];
-    renderLooksExistentesPeca();
+    renderLooksExistentesPeca({ preservarRolagem: true });
 }
 
 function selecionarLooksPecaFiltrados() {
@@ -703,15 +759,15 @@ function selecionarLooksPecaFiltrados() {
     });
 
     app.looksPecaSelecionados = [...selecionados];
-    renderLooksExistentesPeca();
+    renderLooksExistentesPeca({ preservarRolagem: true });
 }
 
 function limparSelecaoLooksPeca() {
     app.looksPecaSelecionados = [];
-    renderLooksExistentesPeca();
+    renderLooksExistentesPeca({ preservarRolagem: true });
 }
 
-function removerPecaDasSugestoesLooksSelecionados() {
+async function removerPecaDasSugestoesLooksSelecionados() {
     const modal = document.getElementById('modal-looks-peca');
     const pecaId = String(modal?.dataset.pecaId || app.pecaEmDetalhes || '').trim().toUpperCase();
     const idsSelecionados = obterIdsLooksSelecionadosParaEdicaoLote();
@@ -722,13 +778,12 @@ function removerPecaDasSugestoesLooksSelecionados() {
         .filter(look => lookTemPecaSugerida(look, pecaId));
 
     if (!looksComSugestao.length) {
-        alert('Nenhum look selecionado tem essa peça como sugestão.');
+        avisar('Nenhum look selecionado tem essa peça como sugestão.');
         return;
     }
 
-    if (!confirm(`Remover ${pecaId} das sugestões de ${looksComSugestao.length} look${looksComSugestao.length === 1 ? '' : 's'} selecionado${looksComSugestao.length === 1 ? '' : 's'}?`)) {
-        return;
-    }
+    const confirmado = await confirmar(`Remover ${pecaId} das sugestões de ${looksComSugestao.length} look${looksComSugestao.length === 1 ? '' : 's'} selecionado${looksComSugestao.length === 1 ? '' : 's'}?`);
+    if (!confirmado) return;
 
     const editadoEm = new Date().toISOString();
     looksComSugestao.forEach(look => {
@@ -755,8 +810,8 @@ function removerPecaDasSugestoesLooksSelecionados() {
         renderLooks(obterTodosLooks().filter(lookPassaNosFiltros));
     }
     app.looksPecaSelecionados = app.looksPecaSelecionados.filter(id => !looksComSugestao.some(look => look.id === id));
-    renderLooksExistentesPeca();
-    alert(`${pecaId} removida das sugestões de ${looksComSugestao.length} look${looksComSugestao.length === 1 ? '' : 's'}.`);
+    renderLooksExistentesPeca({ preservarRolagem: true });
+    avisar(`${pecaId} removida das sugestões de ${looksComSugestao.length} look${looksComSugestao.length === 1 ? '' : 's'}.`, 'sucesso');
 }
 
 function filtrarLooksExistentesPeca(looks) {
@@ -833,7 +888,7 @@ function criarFiltroPecaLookExistente(looks, indice) {
     const textoSelecionado = selecionado || 'Todas';
 
     return `
-        <details class="looks-peca-filtro" ontoggle="rolarOpcoesFiltroPeca(this)">
+        <details class="looks-peca-filtro" data-campo="${campo}" ontoggle="rolarOpcoesFiltroPeca(this)">
             <summary>
                 <span>${rotulo}</span>
                 <strong>${escapeHtml(textoSelecionado)}</strong>
@@ -848,8 +903,32 @@ function criarFiltroPecaLookExistente(looks, indice) {
     `;
 }
 
+function obterDetalhesFiltrosPeca() {
+    return [...document.querySelectorAll('#looks-peca-filtros .looks-peca-filtro')];
+}
+
+function obterCampoFiltroPecaAberto() {
+    const aberto = document.querySelector('#looks-peca-filtros .looks-peca-filtro[open]');
+    return aberto?.dataset.campo || '';
+}
+
+function fecharFiltrosPecaAbertos() {
+    let fechou = false;
+    obterDetalhesFiltrosPeca().forEach(details => {
+        if (details.open) {
+            details.open = false;
+            fechou = true;
+        }
+    });
+    return fechou;
+}
+
 function rolarOpcoesFiltroPeca(details) {
     if (!details?.open) return;
+
+    obterDetalhesFiltrosPeca().forEach(outro => {
+        if (outro !== details) outro.open = false;
+    });
 
     const opcoes = details.querySelector('.looks-peca-opcoes');
     const ativo = opcoes?.querySelector('button.ativo');
@@ -876,7 +955,7 @@ function criarOpcaoFiltroPecaLook(campo, id, selecionado) {
     const peca = app.pecas[id] || {};
     return `
         <button type="button" class="${selecionado === id ? 'ativo' : ''}" onclick="alterarFiltroLooksPeca('${campo}', '${escapeJsString(id)}')">
-            <img src="${escapeHtml(getCaminhoFoto(id))}" alt="${escapeHtml(id)}" data-img-fallback="auto">
+            <img src="${escapeHtml(getCaminhoFoto(id))}" alt="${escapeHtml(id)}" loading="lazy" decoding="async" data-img-fallback="auto">
             <span>
                 <strong>${escapeHtml(id)}</strong>
                 <small>${escapeHtml([peca.tipo, peca.subtipo].filter(valorVisivel).join(' - ') || 'Peça')}</small>
@@ -947,7 +1026,7 @@ function alternarSelecaoGrupoLooksPeca(idsTexto) {
     });
 
     app.looksPecaSelecionados = [...selecionados];
-    renderLooksExistentesPeca();
+    renderLooksExistentesPeca({ preservarRolagem: true });
 }
 
 function obterSituacaoLook(look) {
@@ -964,7 +1043,7 @@ function criarCardLookExistentePeca(look) {
                 <input type="checkbox" value="${escapeHtml(look.id)}" ${selecionado ? 'checked' : ''} onchange="alternarSelecaoLookPeca('${escapeJsString(look.id)}')">
                 <span>Selecionar</span>
             </label>
-            <img src="${escapeHtml(getCaminhoFotoLook(look.id))}" alt="${escapeHtml(look.id)}" data-img-fallback="auto">
+            <img src="${escapeHtml(getCaminhoFotoLook(look.id))}" alt="${escapeHtml(look.id)}" loading="lazy" decoding="async" data-img-fallback="auto">
             <strong>${escapeHtml(look.id)}${valorVisivel(utilizacao) ? ` <em>${escapeHtml(utilizacao)}</em>` : ''}</strong>
             <small>${escapeHtml(pecasTexto)}</small>
             ${lookEhHTT(look) ? '<div class="looks-peca-tags"><span>HTT</span></div>' : ''}
@@ -977,7 +1056,7 @@ function abrirEdicaoLoteLooksPeca() {
     const idsSelecionados = obterIdsLooksSelecionadosParaEdicaoLote();
     app.looksPecaSelecionados = idsSelecionados;
     if (!idsSelecionados.length) {
-        alert('Selecione pelo menos um look para editar.');
+        avisar('Selecione pelo menos um look para editar.');
         return;
     }
 
@@ -991,7 +1070,7 @@ function abrirEdicaoLoteLooksPeca() {
         form.innerHTML = criarFormularioEdicaoLoteLooks();
     } catch (erro) {
         console.error('Erro ao abrir edição em lote dos looks:', erro);
-        alert('Não consegui abrir a edição em lote. Veja o console para detalhes.');
+        avisar('Não consegui abrir a edição em lote. Veja o console para detalhes.');
         return;
     }
 
@@ -1105,7 +1184,7 @@ function campoLoteDeveAplicar(campo, raiz = document) {
 function salvarEdicaoLoteLooks() {
     const idsSelecionados = obterIdsLooksSelecionadosParaEdicaoLote();
     if (!idsSelecionados.length) {
-        alert('Selecione pelo menos um look para editar.');
+        avisar('Selecione pelo menos um look para editar.');
         return;
     }
 
@@ -1120,7 +1199,7 @@ function salvarEdicaoLoteLooks() {
     const aplicarPecas = aplicarPeca1 || aplicarPeca2 || aplicarPeca3;
 
     if (!aplicarSituacao && !aplicarHtt && !aplicarDataRevisaoHtt && !aplicarPecas && !aplicarOcasioes && !aplicarSugestoes) {
-        alert('Marque pelo menos um campo para aplicar aos looks selecionados.');
+        avisar('Marque pelo menos um campo para aplicar aos looks selecionados.');
         return;
     }
 
@@ -1182,9 +1261,9 @@ function salvarEdicaoLoteLooks() {
     preencherSelectLooks();
     preencherFiltrosOcasiao();
     renderLooks(obterTodosLooks().filter(lookPassaNosFiltros));
-    renderLooksExistentesPeca();
+    renderLooksExistentesPeca({ preservarRolagem: true });
     fecharModalEdicaoLoteLooks();
-    alert(`${idsSelecionados.length} look${idsSelecionados.length === 1 ? '' : 's'} atualizado${idsSelecionados.length === 1 ? '' : 's'} com sucesso.`);
+    avisar(`${idsSelecionados.length} look${idsSelecionados.length === 1 ? '' : 's'} atualizado${idsSelecionados.length === 1 ? '' : 's'} com sucesso.`, 'sucesso');
 }
 
 function obterValoresSelectMultiplo(selectId) {

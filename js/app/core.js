@@ -932,6 +932,38 @@ document.addEventListener('click', evento => {
             item.querySelector('.ocasioes-dropdown-toggle')?.setAttribute('aria-expanded', 'false');
         });
     }
+
+    if (!evento.target.closest('.looks-peca-filtro') && typeof fecharFiltrosPecaAbertos === 'function') {
+        fecharFiltrosPecaAbertos();
+    }
+
+    if (evento.target?.id === 'overlay-confirmacao') {
+        fecharConfirmacao(false);
+        return;
+    }
+
+    const modal = evento.target.closest?.('.modal');
+    if (modal && evento.target === modal && modal === obterModalTopoAberto()) {
+        fecharModalPeloElemento(modal);
+    }
+});
+
+document.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape') return;
+
+    if (fecharConfirmacao(false)) return;
+
+    const painelSupabase = document.getElementById('supabase-global-panel');
+    if (painelSupabase && painelSupabase.style.display !== 'none'
+        && typeof fecharPainelSupabase === 'function') {
+        fecharPainelSupabase();
+        return;
+    }
+
+    if (typeof fecharFiltrosPecaAbertos === 'function' && fecharFiltrosPecaAbertos()) return;
+
+    const modal = obterModalTopoAberto();
+    if (modal) fecharModalPeloElemento(modal);
 });
 
 function pecaPassaNosFiltros(peca, filtros) {
@@ -948,4 +980,130 @@ function pecaPassaNosFiltros(peca, filtros) {
 
     return true;
 }
+
+/* ==================== MODAIS: ESC E CLIQUE NO FUNDO ==================== */
+
+function obterModalTopoAberto() {
+    const abertos = [...document.querySelectorAll('.modal')]
+        .filter(modal => modal.style.display !== 'none');
+
+    return abertos
+        .sort((a, b) => {
+            const zA = Number(a.style.zIndex) || MODAL_Z_INDEX_BASE;
+            const zB = Number(b.style.zIndex) || MODAL_Z_INDEX_BASE;
+            return zA - zB;
+        })
+        .pop() || null;
+}
+
+function fecharModalPeloElemento(modal) {
+    if (!modal) return;
+
+    const acoes = {
+        'modal-peca': () => fecharModalEspecifico(modal),
+        'modal-looks-peca': () => fecharModalLooksPeca(),
+        'modal-edicao-lote-looks': () => fecharModalEdicaoLoteLooks(),
+        'modal-edicao-lote-ocasioes': () => fecharModalEdicaoLoteLooksOcasioes(),
+        'modal-look-detalhes': () => fecharModalLookDetalhes(),
+        'modal-datas-uso-look': () => fecharModalDatasUsoLook(),
+        'modal-dia-registro': () => fecharModalDiaRegistro(),
+        'modal-conflitos-historico': () => cancelarImportacaoHistoricoComConflitos(),
+        'modal-criar-look-historico': () => fecharModalEspecifico(modal),
+        'modal-fotos-reais': () => fecharGaleriaFotosReais(),
+        'modal-nova-foto-real': () => fecharNovaFotoReal(),
+        'modal-foto-real-detalhe': () => fecharDetalheFotoReal(),
+        'modal-montar-foto': () => fecharMontadorFotoLook(),
+    };
+
+    (acoes[modal.id] || (() => fecharModalEspecifico(modal)))();
+}
+
+/* ==================== AVISOS (TOASTS) ==================== */
+
+const AVISO_DURACAO_MS = 4200;
+
+function avisar(mensagem, tipo = 'info') {
+    const container = document.getElementById('avisos-container');
+    if (!container) return;
+
+    const aviso = document.createElement('div');
+    aviso.className = `aviso aviso-${tipo}`;
+
+    const texto = document.createElement('span');
+    texto.className = 'aviso-texto';
+    texto.textContent = mensagem;
+
+    const fechar = document.createElement('button');
+    fechar.type = 'button';
+    fechar.className = 'aviso-fechar';
+    fechar.setAttribute('aria-label', 'Fechar aviso');
+    fechar.textContent = 'x';
+    fechar.addEventListener('click', () => removerAviso(aviso));
+
+    aviso.appendChild(texto);
+    aviso.appendChild(fechar);
+    container.appendChild(aviso);
+
+    const duracao = Math.min(12000, Math.max(AVISO_DURACAO_MS, String(mensagem).length * 55));
+    setTimeout(() => removerAviso(aviso), duracao);
+}
+
+function removerAviso(aviso) {
+    if (!aviso?.isConnected) return;
+
+    aviso.classList.add('aviso-saindo');
+    setTimeout(() => aviso.remove(), 180);
+}
+
+/* ==================== CONFIRMACAO INTERNA ==================== */
+
+let resolverConfirmacaoAtual = null;
+let focoAntesDaConfirmacao = null;
+let overflowAntesDaConfirmacao = '';
+
+function confirmar(mensagem, opcoes = {}) {
+    const overlay = document.getElementById('overlay-confirmacao');
+    if (!overlay) return Promise.resolve(window.confirm(mensagem));
+
+    if (resolverConfirmacaoAtual) {
+        fecharConfirmacao(false);
+    }
+
+    document.getElementById('confirmacao-mensagem').textContent = mensagem;
+    document.getElementById('confirmacao-ok').textContent = opcoes.textoConfirmar || 'Confirmar';
+    document.getElementById('confirmacao-cancelar').textContent = opcoes.textoCancelar || 'Cancelar';
+
+    focoAntesDaConfirmacao = document.activeElement;
+    overflowAntesDaConfirmacao = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    overlay.style.display = 'flex';
+
+    return new Promise(resolve => {
+        resolverConfirmacaoAtual = resolve;
+        document.getElementById('confirmacao-ok').focus();
+    });
+}
+
+function fecharConfirmacao(resultado) {
+    const overlay = document.getElementById('overlay-confirmacao');
+    if (!overlay || overlay.style.display === 'none') return false;
+
+    overlay.style.display = 'none';
+    document.body.style.overflow = overflowAntesDaConfirmacao;
+    overflowAntesDaConfirmacao = '';
+
+    const resolver = resolverConfirmacaoAtual;
+    resolverConfirmacaoAtual = null;
+
+    if (focoAntesDaConfirmacao && typeof focoAntesDaConfirmacao.focus === 'function') {
+        focoAntesDaConfirmacao.focus();
+    }
+    focoAntesDaConfirmacao = null;
+
+    if (resolver) resolver(Boolean(resultado));
+    return true;
+}
+
+document.getElementById('confirmacao-ok')?.addEventListener('click', () => fecharConfirmacao(true));
+document.getElementById('confirmacao-cancelar')?.addEventListener('click', () => fecharConfirmacao(false));
 

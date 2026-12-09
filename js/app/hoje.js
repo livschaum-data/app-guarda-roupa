@@ -855,7 +855,7 @@ async function salvarPeca() {
     const id = String(document.getElementById('edit-peca-id')?.value || '').trim().toUpperCase();
     if (!id) return;
     if (!editandoId && app.pecas[id]) {
-        alert(`Já existe uma peça com o ID ${id}.`);
+        avisar(`Já existe uma peça com o ID ${id}.`);
         return;
     }
 
@@ -933,7 +933,7 @@ async function salvarPeca() {
         }
     } catch (erro) {
         console.error('Erro ao salvar peça:', erro);
-        alert(erro.message || 'Não foi possível salvar a peça.');
+        avisar(erro.message || 'Não foi possível salvar a peça.');
     }
 }
 
@@ -1260,18 +1260,18 @@ function agendarUsoHoje() {
 
 function salvarRegistroHoje(tipo = 'uso') {
     if (app.pecasSelecionadasHoje.length === 0) {
-        alert('Selecione pelo menos uma peça!');
+        avisar('Selecione pelo menos uma peça!');
         return;
     }
 
     const dataRegistro = document.getElementById('data-registro-uso').value;
     if (!dataRegistro) {
-        alert('Selecione a data do registro!');
+        avisar('Selecione a data do registro!');
         return;
     }
 
     if (tipo === TIPO_REGISTRO_AGENDAMENTO && dataRegistro < obterHojeISO()) {
-        alert('Agendamentos precisam ser para hoje ou para uma data futura.');
+        avisar('Agendamentos precisam ser para hoje ou para uma data futura.');
         return;
     }
 
@@ -1293,12 +1293,12 @@ function salvarRegistroHoje(tipo = 'uso') {
     } catch (erro) {
         app.historico.pop();
         console.error('Nao foi possivel salvar o registro de uso.', erro);
-        alert(erro?.message || 'Nao foi possivel salvar o registro de uso.');
+        avisar(erro?.message || 'Nao foi possivel salvar o registro de uso.');
         return;
     }
 
     // Feedback visual
-    alert(tipo === TIPO_REGISTRO_AGENDAMENTO ? 'Agendamento salvo com sucesso!' : 'Uso registrado com sucesso!');
+    avisar(tipo === TIPO_REGISTRO_AGENDAMENTO ? 'Agendamento salvo com sucesso!' : 'Uso registrado com sucesso!', 'sucesso');
 
     // Limpar somente depois que o registro foi persistido com sucesso.
     app.pecasSelecionadasHoje = [];

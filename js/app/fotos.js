@@ -167,10 +167,12 @@ function fecharDetalheFotoReal() {
     fecharModalEspecifico(document.getElementById('modal-foto-real-detalhe'));
 }
 
-function excluirFotoReal(id) {
+async function excluirFotoReal(id) {
     const foto = app.fotosReais.find(item => item.id === id);
     if (!foto || foto.origem === 'legado') return;
-    if (!confirm(`Excluir a foto de ${formatarDataFotoReal(foto.data)}?`)) return;
+
+    const confirmado = await confirmar(`Excluir a foto de ${formatarDataFotoReal(foto.data)}?`);
+    if (!confirmado) return;
 
     app.fotosReais = app.fotosReais.filter(item => item.id !== id);
     try {
@@ -255,7 +257,7 @@ async function carregarFotoRealSelecionada(input) {
         if (previewWrap) previewWrap.style.display = '';
     } catch (erro) {
         app.fotoRealTemporaria = null;
-        alert(erro?.message || 'Não foi possível carregar a foto.');
+        avisar(erro?.message || 'Não foi possível carregar a foto.');
     }
 }
 
@@ -384,7 +386,7 @@ function atualizarLooksInferidosFotoReal() {
 
 function salvarFotoReal() {
     if (!app.fotoRealTemporaria) {
-        alert('Tire ou escolha uma foto primeiro.');
+        avisar('Tire ou escolha uma foto primeiro.');
         return;
     }
 
@@ -409,7 +411,7 @@ function salvarFotoReal() {
         salvarDados();
     } catch (erro) {
         app.fotosReais = app.fotosReais.filter(item => item.id !== id);
-        alert(erro?.message || 'Não foi possível salvar a foto real.');
+        avisar(erro?.message || 'Não foi possível salvar a foto real.');
         return;
     }
 
@@ -424,7 +426,7 @@ async function salvarLookHistorico() {
         await salvarLookHistoricoInterno();
     } catch (erro) {
         console.error('Nao foi possivel salvar o look.', erro);
-        alert(erro?.message || 'Nao foi possivel salvar o look.');
+        avisar(erro?.message || 'Nao foi possivel salvar o look.');
     }
 }
 
@@ -439,15 +441,15 @@ async function salvarLookHistoricoInterno() {
         : document.getElementById('look-historico-indicador').value;
 
     if (pecas.length < 2) {
-        alert('Selecione pelo menos 2 peças.');
+        avisar('Selecione pelo menos 2 peças.');
         return;
     }
     if (modo === 'substituir' && !lookExistente) {
-        alert('Selecione o look existente que sera substituido.');
+        avisar('Selecione o look existente que sera substituido.');
         return;
     }
     if (!indicador) {
-        alert('Selecione o indicador.');
+        avisar('Selecione o indicador.');
         return;
     }
 
@@ -545,9 +547,9 @@ async function salvarLookHistoricoInterno() {
     app.pecasSelecionadasLookHistorico[dia] = [];
     renderDetalheHistorico(obterRegistrosHistoricoEntre(dia, dia));
 
-    alert(modo === 'substituir'
+    avisar(modo === 'substituir'
         ? `Look ${id} atualizado localmente. Essa alteracao nao sera sobrescrita ao recarregar a base.`
-        : `Look ${id} criado com sucesso.`);
+        : `Look ${id} criado com sucesso.`, 'sucesso');
     fecharModal();
 }
 

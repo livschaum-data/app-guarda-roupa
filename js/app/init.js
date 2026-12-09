@@ -346,7 +346,7 @@ async function alternarFundoItemMontador(item) {
         if (elemento) elemento.src = item.src;
         atualizarFerramentasMontador();
     } catch (erro) {
-        alert('Não consegui tratar o fundo desta foto.');
+        avisar('Não consegui tratar o fundo desta foto.');
     }
 }
 
@@ -567,7 +567,7 @@ async function salvarFotoMontadaLook() {
     if (!st) return;
 
     if (!st.itens.length) {
-        alert('Adicione pelo menos uma peça para montar a foto.');
+        avisar('Adicione pelo menos uma peça para montar a foto.');
         return;
     }
 
@@ -602,7 +602,7 @@ async function salvarFotoMontadaLook() {
 
         fecharMontadorFotoLook();
     } catch (erro) {
-        alert('Não consegui gerar a foto do look.');
+        avisar('Não consegui gerar a foto do look.');
     } finally {
         if (botao) {
             botao.disabled = false;

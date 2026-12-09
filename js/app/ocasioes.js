@@ -423,7 +423,7 @@ function renderAcoesLooksOcasioes(looks) {
 function abrirEdicaoLoteLooksOcasioes() {
     const idsSelecionados = obterIdsLooksSelecionadosOcasioes();
     if (!idsSelecionados.length) {
-        alert('Selecione pelo menos um look.');
+        avisar('Selecione pelo menos um look.');
         return;
     }
 
@@ -502,7 +502,7 @@ function criarFormularioEdicaoLoteLooksOcasioes() {
 function salvarEdicaoLoteLooksOcasioes() {
     const idsSelecionados = obterIdsLooksSelecionadosOcasioes();
     if (!idsSelecionados.length) {
-        alert('Selecione pelo menos um look.');
+        avisar('Selecione pelo menos um look.');
         return;
     }
 
@@ -512,7 +512,7 @@ function salvarEdicaoLoteLooksOcasioes() {
     const aplicarOcasioes = campoLoteDeveAplicar('ocasioes', form);
     const aplicarSugestoes = campoLoteDeveAplicar('sugestoes', form);
     if (!aplicarHtt && !aplicarDataRevisaoHtt && !aplicarOcasioes && !aplicarSugestoes) {
-        alert('Marque pelo menos um campo para aplicar aos looks selecionados.');
+        avisar('Marque pelo menos um campo para aplicar aos looks selecionados.');
         return;
     }
 
@@ -524,11 +524,11 @@ function salvarEdicaoLoteLooksOcasioes() {
     const acaoAcessorio = document.getElementById('edit-ocasioes-lote-acessorio-acao')?.value || 'adicionar';
 
     if (aplicarOcasioes && (!codigoOcasiao || !app.mapaOcasioes[codigoOcasiao])) {
-        alert('Selecione uma ocasião válida.');
+        avisar('Selecione uma ocasião válida.');
         return;
     }
     if (aplicarSugestoes && (!pecaAcessorio || !app.pecas[pecaAcessorio])) {
-        alert('Selecione um acessório ou calçado válido.');
+        avisar('Selecione um acessório ou calçado válido.');
         return;
     }
 
@@ -574,7 +574,7 @@ function salvarEdicaoLoteLooksOcasioes() {
 
     finalizarEdicaoLooksOcasioes();
     fecharModalEdicaoLoteLooksOcasioes();
-    alert(`${idsSelecionados.length} look${idsSelecionados.length === 1 ? '' : 's'} atualizado${idsSelecionados.length === 1 ? '' : 's'} com sucesso.`);
+    avisar(`${idsSelecionados.length} look${idsSelecionados.length === 1 ? '' : 's'} atualizado${idsSelecionados.length === 1 ? '' : 's'} com sucesso.`, 'sucesso');
 }
 
 function criarMiniCardLookOcasioes(look) {
@@ -626,11 +626,11 @@ function aplicarAcessorioLooksOcasioes(acao) {
     const ids = obterIdsLooksSelecionadosOcasioes();
     const pecaId = String(document.getElementById('ocasioes-lote-acessorio')?.value || '').trim().toUpperCase();
     if (!ids.length) {
-        alert('Selecione pelo menos um look.');
+        avisar('Selecione pelo menos um look.');
         return;
     }
     if (!pecaId || !app.pecas[pecaId]) {
-        alert('Selecione um acessório ou calçado válido.');
+        avisar('Selecione um acessório ou calçado válido.');
         return;
     }
 
@@ -645,11 +645,11 @@ function aplicarOcasiaoLooksOcasioes(acao) {
     const ids = obterIdsLooksSelecionadosOcasioes();
     const codigo = String(document.getElementById('ocasioes-lote-ocasiao')?.value || '').trim();
     if (!ids.length) {
-        alert('Selecione pelo menos um look.');
+        avisar('Selecione pelo menos um look.');
         return;
     }
     if (!codigo || !app.mapaOcasioes[codigo]) {
-        alert('Selecione uma ocasião válida.');
+        avisar('Selecione uma ocasião válida.');
         return;
     }
 
@@ -856,7 +856,7 @@ function renderFichaOcasiao(codigosSelecionados, looks) {
 
 function editarFichaOcasiao() {
     if ((app.filtrosOcasioes.ocasiao || []).length !== 1) {
-        alert('Selecione uma única ocasião para editar.');
+        avisar('Selecione uma única ocasião para editar.');
         return;
     }
     app.editandoOcasiao = true;
@@ -883,11 +883,11 @@ function salvarFichaOcasiao() {
         quantidadesNecessarias[clima] = Math.max(0, Number.parseInt(input.value, 10) || 0);
     });
     if (!codigoNovo || !descricao) {
-        alert('Preencha pelo menos código e nome da ocasião.');
+        avisar('Preencha pelo menos código e nome da ocasião.');
         return;
     }
     if (codigoNovo !== codigoAtual && app.mapaOcasioes[codigoNovo]) {
-        alert('Já existe uma ocasião com esse código. Escolha outro código.');
+        avisar('Já existe uma ocasião com esse código. Escolha outro código.');
         return;
     }
 
@@ -940,7 +940,7 @@ function adicionarLookPesquisadoNaOcasiao() {
     const lookId = String(document.getElementById('ocasiao-look-busca')?.value || '').trim().toUpperCase();
     if (!codigo || !lookId) return;
     if (!obterLookPorId(lookId)) {
-        alert('Look não encontrado.');
+        avisar('Look não encontrado.');
         return;
     }
     adicionarOcasioesAosLooks([lookId], [codigo]);
@@ -1342,12 +1342,12 @@ function consultarHistoricoPorDatas() {
     const fim = document.getElementById('historico-data-fim')?.value || inicio;
 
     if (!inicio || !fim) {
-        alert('Escolha pelo menos a data inicial.');
+        avisar('Escolha pelo menos a data inicial.');
         return;
     }
 
     if (inicio > fim) {
-        alert('A data inicial precisa ser anterior ou igual à data final.');
+        avisar('A data inicial precisa ser anterior ou igual à data final.');
         return;
     }
 

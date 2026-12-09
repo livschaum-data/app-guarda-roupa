@@ -1287,3 +1287,166 @@ html[data-theme="light"] #filtros-ocasiao .filtro-chip:has(input:checked) .filtr
         grid-column: 1 / -1;
     }
 }
+
+/* ==================== AVISOS, CONFIRMACAO E BUSCA ====================
+   Componentes criados para substituir alert()/confirm() nativos e
+   melhorar a barra de pesquisa de pecas. */
+
+.avisos-container {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 10050;
+    display: grid;
+    gap: 8px;
+    width: min(360px, calc(100vw - 36px));
+    pointer-events: none;
+}
+
+.aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--modern-border);
+    border-left: 4px solid var(--modern-accent);
+    border-radius: 10px;
+    background: var(--modern-surface);
+    color: var(--modern-text);
+    box-shadow: var(--modern-shadow);
+    font-size: 13px;
+    line-height: 1.45;
+    pointer-events: auto;
+    animation: avisoEntrar 0.18s ease-out;
+}
+
+.aviso-erro {
+    border-left-color: #ef4444;
+}
+
+.aviso-sucesso {
+    border-left-color: #10b981;
+}
+
+.aviso-saindo {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.aviso-texto {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.aviso-fechar {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--modern-muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.aviso-fechar:hover {
+    background: var(--modern-surface-3);
+    color: var(--modern-text);
+}
+
+@keyframes avisoEntrar {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.overlay-confirmacao {
+    position: fixed;
+    inset: 0;
+    z-index: 10100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.confirmacao-caixa {
+    width: min(440px, 100%);
+    padding: 22px;
+    border-radius: 12px;
+    background: var(--modern-surface);
+    color: var(--modern-text);
+    box-shadow: var(--modern-shadow);
+}
+
+.confirmacao-caixa p {
+    margin: 0 0 18px;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.confirmacao-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.confirmacao-acoes .btn-principal,
+.confirmacao-acoes .btn-secundario {
+    width: auto;
+    margin: 0;
+    padding: 10px 18px;
+}
+
+.busca-pecas {
+    position: relative;
+    display: flex;
+    min-width: min(280px, 100%);
+}
+
+.busca-pecas input {
+    width: 100%;
+    padding-right: 38px;
+}
+
+.busca-pecas-limpar {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    transform: translateY(-50%);
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--cor-texto-cinza);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.busca-pecas-limpar:hover {
+    background: var(--cor-borda);
+    color: var(--cor-texto);
+}
+
+@media (max-width: 600px) {
+    .busca-pecas {
+        width: 100%;
+    }
+}
