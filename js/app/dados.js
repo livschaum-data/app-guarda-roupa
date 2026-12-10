@@ -404,12 +404,13 @@ function valorEhFotoBase64(valor) {
 
 function prepararMapaParaArmazenamentoLocal(mapa = {}, opcoes = {}) {
     const incluirFotosHistorico = opcoes.incluirFotosHistorico !== false;
+    const incluirFotos = opcoes.incluirFotos !== false;
 
     return Object.fromEntries(Object.entries(mapa || {}).map(([id, item]) => {
         if (!item || typeof item !== 'object' || Array.isArray(item)) return [id, item];
 
         const copia = { ...item };
-        if (valorEhFotoBase64(copia.foto)) delete copia.foto;
+        if (!incluirFotos && valorEhFotoBase64(copia.foto)) delete copia.foto;
 
         if (!incluirFotosHistorico && Array.isArray(copia.historicoEdicoes)) {
             copia.historicoEdicoes = copia.historicoEdicoes.map(edicao => {
@@ -514,11 +515,15 @@ function aplicarPesquisaPecasSalva() {
     filtrarPecas();
 }
 
-function gravarDadosLocaisNoNavegador({ incluirLooks = true, incluirOcasioes = false, incluirFotosHistorico = true, incluirFotosReais = true } = {}) {
+function gravarDadosLocaisNoNavegador({ incluirLooks = true, incluirOcasioes = false, incluirFotosHistorico = true, incluirFotosLooks = true, incluirFotosReais = true } = {}) {
     const pecasPersonalizadasLocais = prepararMapaParaArmazenamentoLocal(
-        compactarMapaPecasPersonalizadas(app.pecasPersonalizadas)
+        compactarMapaPecasPersonalizadas(app.pecasPersonalizadas),
+        { incluirFotos: false }
     );
-    const looksFavoritosLocais = prepararMapaParaArmazenamentoLocal(app.looksFavoritos, { incluirFotosHistorico });
+    const looksFavoritosLocais = prepararMapaParaArmazenamentoLocal(app.looksFavoritos, {
+        incluirFotosHistorico,
+        incluirFotos: incluirFotosLooks,
+    });
     const fotosReaisLocais = prepararFotosReaisParaArmazenamentoLocal(app.fotosReais, { incluirFotos: incluirFotosReais });
 
     // O snapshot guarda o estado completo (com fotos) no IndexedDB antes de
@@ -552,7 +557,7 @@ function salvarDados(opcoes = {}) {
     } catch (erro) {
         if (erro?.name === 'QuotaExceededError' || String(erro?.message || '').toLowerCase().includes('quota')) {
             try {
-                gravarDadosLocaisNoNavegador({ incluirLooks, incluirFotosHistorico: false, incluirFotosReais: false });
+                gravarDadosLocaisNoNavegador({ incluirLooks, incluirFotosHistorico: false, incluirFotosLooks: false, incluirFotosReais: false });
                 console.warn('Espaço local cheio. As fotos do histórico e as fotos reais foram mantidas apenas na nuvem.');
             } catch (erroCompacto) {
                 throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');

@@ -195,3 +195,54 @@ test('mesclarFotosDoSnapshot nao sobrescreve foto que ainda existe', () => {
 
     assert.equal(dados.fotosReais[0].foto, 'data:image/jpeg;base64,ATUAL');
 });
+
+test('mesclarFotosDoSnapshot nao restaura foto antiga quando o look local e mais novo', () => {
+    const dados = {
+        looksFavoritos: {
+            L1: {
+                id: 'L1',
+                editadoEm: '2026-02-21T12:00:00.000Z',
+            },
+        },
+    };
+    const snapshot = {
+        looksFavoritos: {
+            L1: {
+                id: 'L1',
+                editadoEm: '2019-01-01T12:00:00.000Z',
+                foto: 'data:image/jpeg;base64,ANTIGA',
+            },
+        },
+    };
+
+    const relatorio = mesclarFotosDoSnapshot(dados, snapshot);
+
+    assert.equal(dados.looksFavoritos.L1.foto, undefined);
+    assert.deepEqual(relatorio, { fotosReais: 0, looks: 0, edicoes: 0 });
+});
+
+test('mesclarFotosDoSnapshot restaura foto salva no mesmo momento da edicao', () => {
+    const editadoEm = '2026-02-21T12:00:00.000Z';
+    const dados = {
+        looksFavoritos: {
+            L1: {
+                id: 'L1',
+                editadoEm,
+            },
+        },
+    };
+    const snapshot = {
+        looksFavoritos: {
+            L1: {
+                id: 'L1',
+                editadoEm,
+                foto: 'data:image/jpeg;base64,ATUAL',
+            },
+        },
+    };
+
+    const relatorio = mesclarFotosDoSnapshot(dados, snapshot);
+
+    assert.equal(dados.looksFavoritos.L1.foto, 'data:image/jpeg;base64,ATUAL');
+    assert.equal(relatorio.looks, 1);
+});

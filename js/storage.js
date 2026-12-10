@@ -367,6 +367,12 @@
     /* Mescla apenas as fotos que o localStorage compactou. A identidade dos
        registros continua vindo do localStorage/Supabase; o snapshot so
        devolve os data URLs que nao caberiam na cota local. */
+    function timestampLookSnapshot(look) {
+        const valor = look?.editadoEm || look?.editado_em || look?.atualizadoEm || look?.atualizado_em || '';
+        const timestamp = Date.parse(valor);
+        return Number.isFinite(timestamp) ? timestamp : 0;
+    }
+
     function mesclarFotosDoSnapshot(dados, snapshotDados) {
         const relatorio = { fotosReais: 0, looks: 0, edicoes: 0 };
         if (!dados || !snapshotDados) return relatorio;
@@ -397,7 +403,7 @@
             const lookSalvo = looksSnapshot[id];
             if (!look || typeof look !== 'object' || !lookSalvo || typeof lookSalvo !== 'object') return;
 
-            if (!look.foto && lookSalvo.foto) {
+            if (!look.foto && lookSalvo.foto && timestampLookSnapshot(lookSalvo) >= timestampLookSnapshot(look)) {
                 look.foto = lookSalvo.foto;
                 relatorio.looks++;
             }

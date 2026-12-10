@@ -474,7 +474,11 @@ async function salvarLookHistoricoInterno() {
     const situacao = document.getElementById('look-historico-situacao').value;
     const htt = document.getElementById('look-historico-htt').value;
     const codigosOcasiao = [...document.getElementById('look-historico-ocasiao').selectedOptions].map(option => option.value);
-    const foto = (await lerFotoLookHistorico()) || app.fotoMontadaLookHistorico || '';
+    const previewMontada = document.getElementById('look-historico-foto-montada');
+    const fotoMontada = app.fotoMontadaLookHistorico
+        || (previewMontada && previewMontada.style.display !== 'none' ? previewMontada.src : '')
+        || '';
+    const foto = (await lerFotoLookHistorico()) || fotoMontada || '';
     const ocasioes = codigosOcasiao
         .map(codigo => app.mapaOcasioes[codigo] ? { codigo, ...app.mapaOcasioes[codigo] } : null)
         .filter(Boolean);

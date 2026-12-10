@@ -943,7 +943,7 @@ function salvarDadosLocal() {
     } catch (erro) {
         if (erro?.name === 'QuotaExceededError' || String(erro?.message || '').toLowerCase().includes('quota')) {
             try {
-                gravarDadosLocaisNoNavegador({ incluirOcasioes: true, incluirFotosHistorico: false, incluirFotosReais: false });
+                gravarDadosLocaisNoNavegador({ incluirOcasioes: true, incluirFotosHistorico: false, incluirFotosLooks: false, incluirFotosReais: false });
                 console.warn('Espaço local cheio. As fotos do histórico e as fotos reais foram mantidas apenas na nuvem.');
             } catch (erroCompacto) {
                 throw new Error('Não foi possível salvar no armazenamento do navegador porque o espaço local está cheio. Tente sincronizar com a nuvem e limpar dados antigos do navegador.');
@@ -1016,14 +1016,19 @@ function mesclarLooksPorMaisRecente(local = {}, nuvem = {}) {
             return;
         }
 
-        const vencedor = timestampLookSync(itemNuvem) > timestampLookSync(itemLocal)
-            ? itemNuvem
-            : itemLocal;
+        const timestampLocal = timestampLookSync(itemLocal);
+        const timestampNuvem = timestampLookSync(itemNuvem);
+        const vencedor = timestampNuvem > timestampLocal ? itemNuvem : itemLocal;
         const edicoes = mesclarHistoricoEdicoesLooks(itemLocal, itemNuvem);
+        const mesmoMomento = timestampLocal === timestampNuvem;
+        const foto = vencedor.foto
+            || (mesmoMomento ? (itemLocal.foto || itemNuvem.foto || '') : '');
 
-        resultado[id] = edicoes.length
-            ? { ...vencedor, historicoEdicoes: edicoes }
-            : vencedor;
+        resultado[id] = {
+            ...vencedor,
+            ...(foto ? { foto } : {}),
+            ...(edicoes.length ? { historicoEdicoes: edicoes } : {}),
+        };
     });
 
     return resultado;

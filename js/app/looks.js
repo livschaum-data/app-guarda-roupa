@@ -1604,7 +1604,10 @@ async function salvarEdicaoLook() {
     const indicador = document.getElementById('edit-look-indicador')?.value.trim() || obterIndicadorLook(lookOriginal, lookId);
     const htt = document.getElementById('edit-look-htt')?.value.trim() || '';
     const fotoArquivo = await lerFotoEdicaoLook();
-    const fotoMontada = app.fotoMontadaEdicao || '';
+    const previewMontada = document.getElementById('edit-look-foto-montada');
+    const fotoMontada = app.fotoMontadaEdicao
+        || (previewMontada && previewMontada.style.display !== 'none' ? previewMontada.src : '')
+        || '';
     const fotoUrl = document.getElementById('edit-look-foto')?.value.trim() || '';
     const pecas = obterPecasSelecionadasEdicaoLook();
     const ocasioes = parseOcasioesEdicaoLook(obterOcasioesSelecionadasEdicaoLook());
