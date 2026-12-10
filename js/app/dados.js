@@ -471,12 +471,6 @@ function carregarEstadoFiltros() {
             direcao: estado.ordenacaoResumoHistorico?.direcao === 'asc' ? 'asc' : 'desc',
         };
         app.mesCalendarioHistorico = estado.mesCalendarioHistorico || app.mesCalendarioHistorico;
-        app.filtrosSemUso = {
-            tipo: estado.filtrosSemUso?.tipo || '',
-            local: estado.filtrosSemUso?.local || '',
-            situacao: estado.filtrosSemUso?.situacao || '',
-            tempo: estado.filtrosSemUso?.tempo || '',
-        };
         app.filtroPesquisaPecas = estado.filtroPesquisaPecas || '';
         app.filtroDataUsoPecas = {
             inicio: estado.filtroDataUsoPecas?.inicio || '',
@@ -502,7 +496,6 @@ function salvarEstadoFiltros() {
             filtrosResumoHistorico: clonarEstado(app.filtrosResumoHistorico, {}),
             ordenacaoResumoHistorico: clonarEstado(app.ordenacaoResumoHistorico, {}),
             mesCalendarioHistorico: app.mesCalendarioHistorico || '',
-            filtrosSemUso: clonarEstado(app.filtrosSemUso, {}),
             filtroDataUsoPecas: clonarEstado(app.filtroDataUsoPecas, {}),
         });
     } catch (erro) {

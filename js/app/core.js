@@ -236,13 +236,6 @@ const app = {
     looksOcasioesSelecionados: [],
     dropdownOcasioesAberto: null,
 
-    // Filtros do card "Não uso há..." no histórico
-    filtrosSemUso: {
-        tipo: '',
-        local: '',
-        situacao: '',
-        tempo: '',
-    },
     filtroDataUsoPecas: {
         inicio: '',
         fim: '',

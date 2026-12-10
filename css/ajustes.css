@@ -582,7 +582,6 @@ html[data-theme="dark"] .navbar {
     #historico > .header,
     #historico > .secao-resumo-periodo,
     #historico > .cards-stats,
-    #historico > .secao-sem-uso,
     #historico > .secao-tabela-pecas,
     #historico > .secao-importar-historico {
         grid-column: 1 / -1;

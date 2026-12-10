@@ -10,11 +10,9 @@ function renderHistorico(registrosPeriodo, inicio, fim) {
 
     atualizarResumoPeriodo(registrosPeriodo, inicio, fim);
     renderResumoItensPeriodo(registrosUsoPeriodo);
-    renderTabelaPecasMaisUsadas(registrosUsoPeriodo);
     renderDetalheHistorico(registrosPeriodo);
     atualizarStatsHistorico(registrosUsoPeriodo);
     renderCalendarioHistorico(inicio, fim);
-    renderPecasSemUso();
 
     console.log(`Histórico atualizado: ${registrosPeriodo.length} registros`);
 }
@@ -94,106 +92,6 @@ function selecionarDiaCalendarioHistorico(dataISO) {
     marcarFiltroPeriodoHistorico(null);
 }
 
-function renderPecasSemUso() {
-    const container = document.getElementById('pecas-sem-uso');
-    if (!container) return;
-
-    const referencia = new Date();
-    const ultimoUso = obterUltimoUsoPorPeca();
-    const pecas = Object.values(app.pecas)
-        .filter(peca => peca.situacao !== 'excluída')
-        .map(peca => {
-            const data = ultimoUso[peca.id] || null;
-            const dias = data ? diferencaDias(data, referencia) : null;
-            return { peca, data, dias };
-        })
-        .filter(item => pecaPassaFiltroSemUso(item))
-        .sort((a, b) => {
-            if (a.dias === null && b.dias === null) return a.peca.id.localeCompare(b.peca.id);
-            if (a.dias === null) return -1;
-            if (b.dias === null) return 1;
-            return b.dias - a.dias;
-        });
-
-    if (pecas.length === 0) {
-        container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-cinza);">Nenhuma peça encontrada para esses filtros.</p>';
-        return;
-    }
-
-    container.innerHTML = pecas.map(({ peca, data, dias }) => `
-        <button type="button" class="peca-sem-uso-card" onclick="mostrarDetalhesPeca('${escapeJsString(peca.id)}')">
-            <img src="${getCaminhoFoto(peca.id)}" alt="${peca.id}"
-                 data-img-fallback="fixed">
-            <strong>${peca.id}</strong>
-            <span>${dias === null ? 'Nunca usada' : `${dias} dias`}</span>
-            <small>${data ? `Último uso: ${formatarDataBR(formatarDataInput(data))}` : 'Sem registro'}</small>
-        </button>
-    `).join('');
-}
-
-function preencherFiltrosSemUso() {
-    const selectTipo = document.getElementById('filtro-sem-uso-tipo');
-    const selectLocal = document.getElementById('filtro-sem-uso-local');
-    const selectSituacao = document.getElementById('filtro-sem-uso-situacao');
-    const selectTempo = document.getElementById('filtro-sem-uso-tempo');
-
-    preencherSelectFiltroSemUso(selectTipo, 'tipo', 'Todos os tipos');
-    preencherSelectFiltroSemUso(selectLocal, 'local', 'Todos os locais');
-    preencherSelectFiltroSemUso(selectSituacao, 'situacao', 'Todas as situações');
-
-    if (selectTipo) selectTipo.value = app.filtrosSemUso.tipo || '';
-    if (selectLocal) selectLocal.value = app.filtrosSemUso.local || '';
-    if (selectSituacao) selectSituacao.value = app.filtrosSemUso.situacao || '';
-    if (selectTempo) selectTempo.value = app.filtrosSemUso.tempo || '';
-}
-
-function preencherSelectFiltroSemUso(select, campo, labelTodos) {
-    if (!select || select.dataset.preenchido === 'true') return;
-
-    const valores = [...new Set(Object.values(app.pecas)
-        .filter(peca => peca.situacao !== 'excluída' && valorVisivel(peca[campo]))
-        .map(peca => peca[campo]))]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-
-    select.innerHTML = `<option value="">${labelTodos}</option>` +
-        valores.map(valor => `<option value="${escapeHtml(valor)}">${escapeHtml(valor)}</option>`).join('');
-    select.dataset.preenchido = 'true';
-}
-
-function atualizarFiltroSemUso(campo, evento) {
-    app.filtrosSemUso[campo] = evento.target.value;
-    salvarEstadoFiltros();
-    renderPecasSemUso();
-}
-
-function pecaPassaFiltroSemUso({ peca, dias }) {
-    const { tipo, local, situacao, tempo } = app.filtrosSemUso;
-
-    if (tipo && peca.tipo !== tipo) return false;
-    if (local && peca.local !== local) return false;
-    if (situacao && peca.situacao !== situacao) return false;
-    return pecaPassaFiltroTempoSemUso(dias, tempo);
-}
-
-function pecaPassaFiltroTempoSemUso(dias, tempo) {
-    if (!tempo) return true;
-    if (tempo === 'nunca') return dias === null;
-
-    if (dias === null) return false;
-    if (tempo === 'mais-1095') return dias > 1095;
-
-    const faixas = {
-        90: { min: 0, max: 90 },
-        180: { min: 91, max: 180 },
-        365: { min: 181, max: 365 },
-        730: { min: 366, max: 730 },
-        1095: { min: 731, max: 1095 },
-    };
-    const faixa = faixas[tempo];
-
-    return faixa ? dias >= faixa.min && dias <= faixa.max : true;
-}
-
 function obterUltimoUsoPorPeca() {
     const ultimoUso = {};
 
@@ -215,12 +113,6 @@ function obterUltimoUsoPorPeca() {
 
 function obterTotalUsosPorPeca() {
     return AppUtils.contarUsosPorPeca(obterRegistrosUso(app.historico));
-}
-
-function diferencaDias(dataInicio, dataFim) {
-    const inicio = new Date(dataInicio.getFullYear(), dataInicio.getMonth(), dataInicio.getDate());
-    const fim = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate());
-    return Math.max(0, Math.round((fim - inicio) / (24 * 60 * 60 * 1000)));
 }
 
 function alterarTipoResumoHistorico(tipo) {
@@ -495,40 +387,6 @@ function formatarDataResumoHistorico(valor) {
     const data = normalizarDataHistorico(valor);
     if (data) return formatarDataBR(data.slice(0, 10));
     return String(valor);
-}
-
-function renderTabelaPecasMaisUsadas(registrosPeriodo) {
-    const contagem = {};
-    registrosPeriodo = obterRegistrosUso(registrosPeriodo);
-    registrosPeriodo.forEach(reg => {
-        (reg.pecas || []).forEach(id => {
-            contagem[id] = (contagem[id] || 0) + 1;
-        });
-    });
-
-    const sortidos = Object.entries(contagem)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
-
-    const container = document.getElementById('tabela-historico');
-    if (!container) return;
-
-    if (sortidos.length === 0) {
-        container.innerHTML = '<p style="text-align: center; color: var(--cor-texto-cinza);">Nenhum uso encontrado neste período.</p>';
-        return;
-    }
-
-    container.innerHTML = sortidos
-        .filter(([id]) => app.pecas[id])
-        .map(([id, usos]) => `
-            <button type="button" class="peca-mais-usada-card" onclick="mostrarDetalhesPeca('${escapeJsString(id)}')">
-                <img src="${getCaminhoFoto(id)}" alt="${id}" data-id="${id}"
-                     data-img-fallback="fixed">
-                <strong>${id}</strong>
-                <span>${usos} usos</span>
-            </button>
-        `)
-        .join('');
 }
 
 function atualizarStatsHistorico(registrosPeriodo) {

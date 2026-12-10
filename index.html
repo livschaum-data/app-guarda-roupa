@@ -31,11 +31,11 @@
     <link rel="preload" href="dados_guarda_roupa.json" as="fetch" crossorigin="anonymous">
     <link rel="preload" href="fotos/home-illustration-limpa.webp" as="image" type="image/webp">
     <!-- CSS dividido por dominio; a ordem preserva a cascata original. -->
-    <link rel="stylesheet" href="css/base.css?v=20261209-visual5">
-    <link rel="stylesheet" href="css/componentes.css?v=20261209-visual5">
-    <link rel="stylesheet" href="css/paginas.css?v=20261209-visual5">
-    <link rel="stylesheet" href="css/temas.css?v=20261209-visual5">
-    <link rel="stylesheet" href="css/ajustes.css?v=20261209-visual5">
+    <link rel="stylesheet" href="css/base.css?v=20261209-historico">
+    <link rel="stylesheet" href="css/componentes.css?v=20261209-historico">
+    <link rel="stylesheet" href="css/paginas.css?v=20261209-historico">
+    <link rel="stylesheet" href="css/temas.css?v=20261209-historico">
+    <link rel="stylesheet" href="css/ajustes.css?v=20261209-historico">
 </head>
 <body>
     <div id="app">
@@ -561,53 +561,6 @@
                 </div>
             </div>
 
-            <div class="secao secao-sem-uso">
-                <h3>Não uso há...</h3>
-                <div class="filtros-sem-uso">
-                    <label>
-                        Tipo de peça
-                        <select id="filtro-sem-uso-tipo">
-                            <option value="">Todos os tipos</option>
-                        </select>
-                    </label>
-                    <label>
-                        Local
-                        <select id="filtro-sem-uso-local">
-                            <option value="">Todos os locais</option>
-                        </select>
-                    </label>
-                    <label>
-                        Situação
-                        <select id="filtro-sem-uso-situacao">
-                            <option value="">Todas as situações</option>
-                        </select>
-                    </label>
-                    <label>
-                        Tempo sem uso
-                        <select id="filtro-sem-uso-tempo">
-                            <option value="">Todos os tempos</option>
-                            <option value="nunca">Nunca usado</option>
-                            <option value="90">3 meses sem uso</option>
-                            <option value="180">6 meses sem uso</option>
-                            <option value="365">1 ano sem uso</option>
-                            <option value="730">2 anos sem uso</option>
-                            <option value="1095">3 anos sem uso</option>
-                            <option value="mais-1095">Mais de 3 anos sem uso</option>
-                        </select>
-                    </label>
-                </div>
-                <div id="pecas-sem-uso" class="pecas-sem-uso">
-                    <!-- Cards serão montados aqui -->
-                </div>
-            </div>
-
-            <div class="secao">
-                <h3>Peças Mais Usadas</h3>
-                <div id="tabela-historico" class="pecas-mais-usadas">
-                    <!-- Cards serão montados aqui -->
-                </div>
-            </div>
-
             <div class="secao secao-importar-historico">
                 <h3>Importar histórico</h3>
                 <input type="file" id="arquivo-historico" accept=".xlsm,.xlsx,.csv,.json">
@@ -1010,20 +963,20 @@
          js/app/ compartilham o escopo global na ordem listada abaixo. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js?v=20260624-config-supabase"></script>
-    <script src="js/utils.js?v=20261209-visual5"></script>
-    <script src="js/storage.js?v=20261209-visual5"></script>
+    <script src="js/utils.js?v=20261209-historico"></script>
+    <script src="js/storage.js?v=20261209-historico"></script>
     <!-- Modulos classicos: a ordem importa e o escopo global e compartilhado. -->
-    <script src="js/app/core.js?v=20261209-visual5"></script>
-    <script src="js/app/dados.js?v=20261209-visual5"></script>
-    <script src="js/app/supabase.js?v=20261209-visual5"></script>
-    <script src="js/app/importacao.js?v=20261209-visual5"></script>
-    <script src="js/app/pecas.js?v=20261209-visual5"></script>
-    <script src="js/app/hoje.js?v=20261209-visual5"></script>
-    <script src="js/app/looks.js?v=20261209-visual5"></script>
-    <script src="js/app/ocasioes.js?v=20261209-visual5"></script>
-    <script src="js/app/historico.js?v=20261209-visual5"></script>
-    <script src="js/app/fotos.js?v=20261209-visual5"></script>
-    <script src="js/app/init.js?v=20261209-visual5"></script>
+    <script src="js/app/core.js?v=20261209-historico"></script>
+    <script src="js/app/dados.js?v=20261209-historico"></script>
+    <script src="js/app/supabase.js?v=20261209-historico"></script>
+    <script src="js/app/importacao.js?v=20261209-historico"></script>
+    <script src="js/app/pecas.js?v=20261209-historico"></script>
+    <script src="js/app/hoje.js?v=20261209-historico"></script>
+    <script src="js/app/looks.js?v=20261209-historico"></script>
+    <script src="js/app/ocasioes.js?v=20261209-historico"></script>
+    <script src="js/app/historico.js?v=20261209-historico"></script>
+    <script src="js/app/fotos.js?v=20261209-historico"></script>
+    <script src="js/app/init.js?v=20261209-historico"></script>
 </body>
 </html>
 

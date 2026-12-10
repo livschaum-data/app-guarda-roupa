@@ -11,10 +11,6 @@ function configurarEventosHistorico() {
         ['historico-periodo-todos', atualizarHistoricoCompleto],
         ['historico-consultar-datas', consultarHistoricoPorDatas],
         ['historico-importar-arquivo', importarHistoricoArquivo],
-        ['filtro-sem-uso-tipo', evento => atualizarFiltroSemUso('tipo', evento), 'change'],
-        ['filtro-sem-uso-local', evento => atualizarFiltroSemUso('local', evento), 'change'],
-        ['filtro-sem-uso-situacao', evento => atualizarFiltroSemUso('situacao', evento), 'change'],
-        ['filtro-sem-uso-tempo', evento => atualizarFiltroSemUso('tempo', evento), 'change'],
         ['calendario-mes-anterior', () => navegarMesCalendarioHistorico(-1)],
         ['calendario-mes-proximo', () => navegarMesCalendarioHistorico(1)],
     ];

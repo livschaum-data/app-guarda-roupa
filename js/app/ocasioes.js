@@ -1264,8 +1264,6 @@ function criarMiniCardPecaOcasioes(id) {
 function inicializarHistorico() {
     if (!document.getElementById('historico')) return;
 
-    preencherFiltrosSemUso();
-
     if (!app.mesCalendarioHistorico) {
         const referencia = obterDataReferenciaHistorico() || new Date();
         app.mesCalendarioHistorico = formatarMesInput(referencia);
@@ -1278,7 +1276,6 @@ function inicializarHistorico() {
     }
 
     renderCalendarioHistorico();
-    renderPecasSemUso();
 }
 
 function atualizarHistorico(dias) {
