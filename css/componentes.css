@@ -372,6 +372,13 @@
     flex: 1;
 }
 
+.item-lista-cor {
+    margin-left: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cor-texto-cinza);
+}
+
 .item-lista button {
     background: var(--cor-alerta);
     color: white;

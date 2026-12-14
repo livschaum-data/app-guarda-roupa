@@ -1138,13 +1138,15 @@ function atualizarPecasSelecionadasHoje() {
         if (!peca) return;
 
         const caminho = getCaminhoFoto(id);
+        const tipo = corrigirTextoMojibake(peca.tipo || id);
+        const cor = corrigirTextoMojibake(peca.cor_detalhe || peca.cor || peca.tom || '');
         const item = document.createElement('div');
         item.className = 'item-lista';
         item.innerHTML = `
-            <img src="${caminho}" alt="${peca.tipo}" data-id="${id}"
+            <img src="${caminho}" alt="${tipo}" data-id="${id}"
                  data-img-fallback="auto">
             <div class="item-lista-info">
-                <strong>${escapeHtml(corrigirTextoMojibake(peca.tipo || id))}</strong><br>
+                <strong>${escapeHtml(tipo)}</strong>${cor ? ` <span class="item-lista-cor">${escapeHtml(cor)}</span>` : ''}<br>
                 <small>${id}</small>
             </div>
             <button onclick="removerPecaHoje(${index})">Remover</button>
